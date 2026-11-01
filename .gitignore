@@ -1,0 +1,9 @@
+/results/
+logs/
+__pycache__/
+*.npy
+*.npz
+# GW250114 rerun: keep the posterior samples (a day of compute), not the clone, the LVK data or logs
+!gw250114/results/**/*.npz
+gw250114/ringdown/
+gw250114/lvk_release

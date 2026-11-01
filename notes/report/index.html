@@ -1,0 +1,196 @@
+<title>Direct Wave Investigation</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400&display=swap">
+<style>
+/* Layout: one reading column (~44rem) with wide figure panels; sections follow the order of the questions asked. */
+:root {
+  --bg: #f6f7f6; --fg: #1c2421; --muted: #59645f; --rule: #d3d9d5; --accent: #2d5f56; --panel: #ffffff;
+  --yes: #2d6a45; --no: #9a3d2a; --mixed: #8a6514;
+  --display: "Source Serif 4", Georgia, serif; --body: "IBM Plex Sans", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121715; --fg: #dce3df; --muted: #9aa69f; --rule: #2a3430; --accent: #8cc7b9; --panel: #19201d;
+  --yes: #82c79b; --no: #e69a86; --mixed: #e0bd6e; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121715; --fg: #dce3df; --muted: #9aa69f; --rule: #2a3430; --accent: #8cc7b9; --panel: #19201d;
+  --yes: #82c79b; --no: #e69a86; --mixed: #e0bd6e; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 16px/1.62 var(--body); }
+main { max-width: 72rem; margin: 0 auto; padding-block: 2.5rem 4rem;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; line-height: 1.2; text-wrap: balance; }
+h1 { font-size: 2.3rem; margin: 0 0 .4rem; }
+h2 { font-size: 1.55rem; margin: 3rem 0 .8rem; padding-top: 1.2rem; border-top: 1px solid var(--rule); }
+h3 { font-size: 1.15rem; margin: 1.8rem 0 .5rem; }
+.sub { color: var(--muted); margin: 0 0 1.6rem; max-width: 46rem; }
+p, li { max-width: 46rem; }
+code { font-family: var(--mono); font-size: .86em; }
+figure { margin: 1.4rem 0; background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: .8rem; }
+figure img { display: block; width: 100%; height: auto; background: #fff; border-radius: 3px; }
+figcaption { color: var(--muted); font-size: .9rem; margin-top: .6rem; max-width: 60rem; }
+.tablewrap { overflow-x: auto; margin: 1rem 0; }
+table { border-collapse: collapse; font-size: .9rem; font-variant-numeric: tabular-nums; }
+th, td { padding: .35rem .7rem; border-bottom: 1px solid var(--rule); text-align: right; white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { font-weight: 600; color: var(--muted); font-size: .78rem; letter-spacing: .04em; text-transform: uppercase; }
+.answers { display: grid; gap: .7rem; max-width: 56rem; margin: 0; padding: 0; list-style: none; }
+.answers li { display: grid; grid-template-columns: 6.2rem 1fr; gap: .9rem; align-items: baseline; max-width: none;
+  background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: .75rem 1rem; }
+.answers li > div { min-width: 0; }
+.verdict { font-family: var(--mono); font-size: .74rem; letter-spacing: .05em; text-transform: uppercase; }
+.v-yes { color: var(--yes); } .v-no { color: var(--no); } .v-mixed { color: var(--mixed); }
+.q { font-weight: 600; display: block; }
+a { color: var(--accent); }
+@media (max-width: 34rem) { .answers li { grid-template-columns: 1fr; gap: .2rem; } }
+</style>
+
+<main>
+<h1>Direct wave investigation</h1>
+<p class="sub">Can the extra early-ringdown term of arXiv:2610.25176 be measured with BayRNR's Bayesian fits across the SXS and CCE catalogue, and what does it mean for a GW analysis? (2,2) news, 96 aligned-spin runs, GP noise from the two highest resolutions. Times in M<sub>f</sub> from the strain peak, frequencies as M<sub>f</sub>ω. 30 October 2026.</p>
+
+<ul class="answers">
+<li><span class="verdict v-mixed">Partly</span><div><span class="q">Is the direct wave really in the signal?</span>
+Before and around the peak, yes: something not described by n ≤ 1 (or n ≤ 3) QNMs is there, and one damped term beats the next overtone by ln Z ≈ 10³–10⁴. After t0 ≈ 3–5M, no: a pure-QNM signal (overtones up to n = 7) reproduces the same drifting "direct-wave" frequency, wiggles included. With n ≤ 6 and T = 15M there is no evidence for the extra term from t0 ≈ −5M on.</div></li>
+<li><span class="verdict v-mixed">Partly</span><div><span class="q">Is there a consistent mode across the catalogue?</span>
+At one fixed setting it is consistent: S1, t0 = 0, T = 15 gives Re ω = 0.776 ± 0.039 mΩ<sub>LR</sub> and −Im ω = 0.80 ± 0.09 λ over 96 runs. But the value depends on t0, T and the QNM content far more than this scatter, and it carries a strong spin trend (ρ = −0.86). It is not a fixed frequency.</div></li>
+<li><span class="verdict v-no">No</span><div><span class="q">Can stacking improve the frequency?</span>
+The statistical width of each fit (~0.003 in X) is ten times smaller than the run-to-run scatter (0.04), and both are smaller than the systematic shift with t0 and T. Stacking 96 runs only refines the population mean of one convention-dependent number.</div></li>
+<li><span class="verdict v-no">No</span><div><span class="q">Is the amplitude stable?</span>
+A constant complex frequency gives amplitudes at the peak that wander by e^0.2–e^1 between t0 = −5 and 10M. Holding the frequency at the light-ring line steadies the amplitude (e^0.1–e^0.3), but leaves 10–50× more residual and the amplitude falls steadily with t0.</div></li>
+<li><span class="verdict v-yes">Yes</span><div><span class="q">Is there a better model for the imaginary part?</span>
+A damping rate that grows linearly in time, ω(t) = ω<sub>p</sub> + ω̇ t, adds two parameters and cuts the residual by a median of ~10× (2–250×). −Im ω̇ ≈ +0.008/M is the same in every run. Re ω still varies between runs.</div></li>
+<li><span class="verdict v-mixed">Mixed</span><div><span class="q">Does it agree with rational filtering?</span>
+Same spin trend, about 0.04 lower in Re and 0.1 lower in −Im at t0 = 0. The two methods drift in opposite directions in Re as t0 grows.</div></li>
+<li><span class="verdict v-no">No</span><div><span class="q">Is the light ring the best model, and does anything fit early?</span>
+Anything fits early. At t0 ≤ 0 a term at the horizon frequency recovers 95% of the best Δχ², and 10–60% of the searched ω plane lies within 90% of the best. Re ω<sub>220</sub> scales the frequencies as well as the light ring (4.9% vs 5.3% scatter). For −Im, λ, κ<sub>H</sub> and −Im ω<sub>221</sub> are equivalent (~10%).</div></li>
+<li><span class="verdict v-no">Worse</span><div><span class="q">Mismatch, mass and spin?</span>
+The light-ring term cuts the mismatch about 10× at the peak with n ≤ 1, but a horizon-frequency term cuts it as much or more. From t0 ≥ 0 it makes the remnant mass and spin worse (ε up 1.3–2×) for every overtone number. It helps only for fits that start before the peak.</div></li>
+<li><span class="verdict v-mixed">Outlook</span><div><span class="q">GW data?</span>
+At t0 = 0 with n ≤ 1, the extra term reaches 3σ only at ringdown SNR ≈ 35 (median; 13–58). With n ≤ 2 it takes ≈ 120, and at t0 = 5M ≈ 100. Current events are below this. Its main role in GW analyses is as a systematic that biases an n ≤ 1 fit from the peak.</div></li>
+</ul>
+
+<h2>Setup</h2>
+<p>Code lives in <code>direct_waves_modelling</code>, with BayRNR installed editable in mainvenv. Each fit adds one extra term A f(θ; t) to a fixed set of QNMs. With the frequencies fixed the model is linear, so every amplitude is marginalised analytically and the likelihood of θ is evaluated on a grid. This replaces MCMC and makes catalogue-wide maps cheap. The QNM columns are projected out with an SVD, which stays stable with many overtones. The extra amplitude gets a Gaussian prior with width max|data| in the window. A flat prior makes the evidence diverge where the extra term is nearly a QNM combination. The Δχ² was checked against BayRNR's significance |b|² to 10⁻¹⁰.</p>
+<p>Contents: S1 = (2,2,n ≤ 1,±) + (3,2,0), the paper's Bayesian check; nN = (2,2,n ≤ N) + (2,2,n ≤ 1,−) + (3,2,0). The 96 runs are the aligned-spin set of the paper's App. A that have two resolutions.</p>
+<p><b>Noise model fix.</b> For extrapolated SXS runs, the residual between resolutions is dominated by a constant phase offset unless the lower resolution is aligned in phase as well as in time over the inspiral. BayRNR's <code>get_residuals</code>/<code>sxs_gp</code> align in time only, which inflates the GP amplitude by up to ~10³. I aligned both here (<code>core.aligned_residual</code>); the same fix should go into BayRNR.</p>
+
+<h2>1. Is the direct wave really in the signal?</h2>
+<p>Three tests: whether the QNM-only fit is adequate (χ²/dof ≤ 1 under the GP), the evidence for one free damped term against the next overtone, and injections where the truth is known.</p>
+<figure><img src="fig/6_adequacy.png" alt="Four panels against start time: chi-squared per dof with and without the free term, log evidence ratio of free term vs next overtone, and the fraction of runs with chi-squared per dof above one for T = 15 and T = 40">
+<figcaption>96 runs. Left: χ²/dof of the QNM-only fit (solid) and with the free term (dotted), 16–84% bands. Second: ln Z(free term) − ln Z(next overtone). Right two: fraction of runs whose QNM-only fit is inadequate, T = 15 and 40.</figcaption></figure>
+<div class="tablewrap"><table>
+<tr><th>Content, T</th><th>t0 = −10</th><th>−5</th><th>0</th><th>5</th><th>10</th></tr>
+<tr><td>S1, 15: QNM-only inadequate</td><td>1.00</td><td>0.99</td><td>0.99</td><td>0.97</td><td>0.74</td></tr>
+<tr><td>S1, 15: median ln Z<sub>free</sub> − ln Z<sub>n=2</sub></td><td>40 134</td><td>15 359</td><td>3 155</td><td>430</td><td>13</td></tr>
+<tr><td>n3, 15: QNM-only inadequate</td><td>0.98</td><td>0.84</td><td>0.59</td><td>0.31</td><td>0.05</td></tr>
+<tr><td>n3, 15: median ln Z<sub>free</sub> − ln Z<sub>n=4</sub></td><td>952</td><td>188</td><td>32</td><td>0.7</td><td>1.1</td></tr>
+<tr><td>n6, 15: QNM-only inadequate</td><td>0.29</td><td>0.18</td><td>0.04</td><td>0.02</td><td>0.02</td></tr>
+<tr><td>n6, 15: median ln Z<sub>free</sub> − ln Z<sub>n=7</sub></td><td>5.8</td><td>−0.1</td><td>−0.4</td><td>−0.5</td><td>−0.4</td></tr>
+<tr><td>n6, 40: QNM-only inadequate</td><td>0.99</td><td>0.96</td><td>0.42</td><td>0.15</td><td>0.08</td></tr>
+<tr><td>n6, 40: with free term, inadequate</td><td>0.57</td><td>0.29</td><td>0.08</td><td>0.04</td><td>0.02</td></tr>
+</table></div>
+<p>With S1 the extra term is decisive at every t0 up to ~5M, which reproduces the paper's Bayesian check. Adding overtones removes the need for it: from t0 ≈ −5M (T = 15) n ≤ 6 is adequate in more than 80% of runs and the evidence favours nothing extra. Long windows from before the peak (T = 40, t0 ≤ −5) are the exception. There n ≤ 6 fails in almost every run, and one extra damped term does not repair it (adequate in only 3% of runs with S1, 71% with n ≤ 6). Whatever is there before the peak is not a single damped sinusoid.</p>
+
+<h3>Injections</h3>
+<figure><img src="fig/3_injection.png" alt="For four runs, the best extra frequency and fraction of chi-squared removed against start time, for NR, a QNM-only signal and a QNM plus light-ring signal">
+<figcaption>S1 + one free damped term, T = 15. Black: NR. Blue: a QNM-only signal (n ≤ 7 fitted to NR from t0 = 0, T = 100; mismatch to NR 5×10⁻⁸ to 5×10⁻⁷). Red: S1 plus a constant light-ring term. Dotted: with one GP noise draw. Dashed red line: the injected light-ring frequency.</figcaption></figure>
+<p>An injected light-ring term is recovered at its true frequency, flat in t0. The NR "direct-wave" frequency instead drifts upward with t0. From t0 ≈ 2–5M on, the QNM-only signal reproduces that drift, including the wiggles in 2483 and 0305. So after the peak, the extra term picked up by S1 is the truncated overtone series. Before t0 ≈ 2M the QNM-only signal departs from NR, as expected, since it was fitted from the peak.</p>
+
+<figure><img src="fig/1_explore_maps_0010.png" alt="Grid of likelihood maps over the complex frequency plane for SXS 0010, rows by QNM content and columns by start time">
+<figcaption>0010, T = 15: fraction of the QNM-only χ² removed by a term at each ω. Star: best; circle: the light-ring relation; digits: (2,2,n) Kerr frequencies. The bright region is broad, and its peak moves with t0 and content.</figcaption></figure>
+
+<h2>2. Is the recovered frequency consistent across the catalogue?</h2>
+<p>X = Re ω / (mΩ<sub>LR</sub>) and Y = −Im ω / λ, as in the paper. The paper's relation is X = 0.73, Y = 0.68.</p>
+<div class="tablewrap"><table>
+<tr><th>Content, T, t0</th><th>X mean</th><th>X sd</th><th>Y mean</th><th>Y sd</th><th>ρ(X, χ<sub>f</sub>)</th><th>Stat. sd</th></tr>
+<tr><td>S1, 15, −10</td><td>0.720</td><td>0.073</td><td>0.27</td><td>0.08</td><td>−0.95</td><td>0.001</td></tr>
+<tr><td>S1, 15, −5</td><td>0.751</td><td>0.052</td><td>0.58</td><td>0.11</td><td>−0.80</td><td>0.001</td></tr>
+<tr><td>S1, 15, 0</td><td>0.776</td><td>0.039</td><td>0.80</td><td>0.09</td><td>−0.86</td><td>0.003</td></tr>
+<tr><td>S1, 15, 5</td><td>0.843</td><td>0.071</td><td>1.06</td><td>0.12</td><td>−0.79</td><td>0.006</td></tr>
+<tr><td>S1, 15, 10</td><td>0.974</td><td>0.176</td><td>1.59</td><td>0.33</td><td>−0.84</td><td>0.011</td></tr>
+<tr><td>S1, 40, 0</td><td>0.937</td><td>0.081</td><td>1.10</td><td>0.12</td><td>−0.90</td><td>&lt;0.001</td></tr>
+<tr><td>n2, 15, 0</td><td>0.754</td><td>0.079</td><td>0.89</td><td>0.12</td><td>−0.28</td><td>0.010</td></tr>
+<tr><td>n3, 15, 0</td><td>0.743</td><td>0.182</td><td>0.94</td><td>0.25</td><td>−0.06</td><td>0.011</td></tr>
+<tr><td>n4, 40, 0</td><td>1.262</td><td>0.393</td><td>1.96</td><td>0.42</td><td>−0.87</td><td>0.007</td></tr>
+</table></div>
+<p>The tightest result is at the paper's own setting (S1, T = 15, t0 = 0). Moving t0 by ±5M shifts X by 0.03–0.07 and Y by 0.2–0.25, which is more than the scatter. Lengthening the window to T = 40 moves X from 0.78 to 0.94. Adding overtones makes the frequency scatter more, as the extra term then fits a smaller and less coherent remainder.</p>
+<figure><img src="fig/6_drift.png" alt="Best extra frequency in light-ring units against start time for several contents and two window lengths, with the rational filter for comparison">
+<figcaption>Median and 16–84% band over the runs whose QNM-only fit is inadequate. Red lines: 0.73 and 0.68. Black dotted: rational-filter instantaneous frequency at t = t0 (direct_waves_LR).</figcaption></figure>
+<figure><img src="fig/6_vs_spin.png" alt="X and Y against remnant spin for the Bayesian fit and for the rational filter">
+<figcaption>S1, t0 = 0, T = 15 (dots, coloured by ln q) and the rational filter at t = 0 (crosses), against remnant spin. The light-ring normalisation leaves a clear spin trend in X.</figcaption></figure>
+
+<h3>Stacking</h3>
+<p>The statistical posterior width per run is ~0.003 in X at t0 = 0 (≪ 0.001 at T = 40), ten times below the scatter between runs. Stacking gives the population mean to ±sd/√N ≈ ±0.004, and nothing better. The spread is intrinsic: it follows spin (and, more weakly, mass ratio) and moves with t0 and T. A hierarchical fit with X(χ<sub>f</sub>) linear and a population scatter would describe it better than a single stacked value. For a GW study, stacking events would constrain such a population model, not one universal frequency.</p>
+
+<h2>3. Agreement with rational filtering</h2>
+<p>At t0 = 0 the filter's instantaneous frequency shows the same spin trend as the fits (left panel above), but sits about 0.04 lower in X and 0.1 lower in Y. With t0, Y rises in both methods, from ~0.3 to ~1.8 between −10 and 20M. In Re they diverge: the filter's X falls slowly (0.73 → 0.65) while the fitted X rises. The filter removes n ≤ 2 with l ≤ 6, leaving higher overtones in its output, while the fit absorbs whatever S1 misses into one term. The two agree at the peak because both see the same dominant non-QNM content there. After the peak they measure different things.</p>
+
+<h2>4. Is the light-ring model the right one? Sensitivity</h2>
+<figure><img src="fig/6_sensitivity.png" alt="Left: fraction of the best delta chi-squared recovered at the light-ring and horizon frequencies against start time. Right: area of the frequency plane within 90% of the best">
+<figcaption>Left: Δχ² at the light-ring relation (solid) and at the horizon frequency (dotted), as a fraction of the best Δχ². Right: fraction of the searched ω plane (Re 0.1–1.3, −Im 0–1.2) within 90% of the best Δχ².</figcaption></figure>
+<p>Early on almost any frequency works. At t0 ≤ 0 the horizon frequency, the model of arXiv:2606.25021, recovers 95% or more of the best Δχ² for S1 and n ≤ 2, nearly as much as the light ring. With S1, 10–20% of the plane lies within 90% of the best; with n ≤ 4 it is 35–60%. The early data mostly need some extra low-frequency, slowly decaying power, and are only weakly sensitive to where it sits.</p>
+<p>Among simple scalings at S1, T = 15, t0 = 0, with the fractional scatter of the best-fit scale factor across 96 runs:</p>
+<div class="tablewrap"><table>
+<tr><th>Re ω relative to</th><th>Scale</th><th>Scatter</th><th>−Im ω relative to</th><th>Scale</th><th>Scatter</th></tr>
+<tr><td>Re ω<sub>220</sub></td><td>0.80</td><td>4.9%</td><td>κ<sub>H</sub></td><td>0.66</td><td>9.8%</td></tr>
+<tr><td>mΩ<sub>LR</sub></td><td>0.76</td><td>5.3%</td><td>λ<sub>LR</sub></td><td>0.81</td><td>10.7%</td></tr>
+<tr><td>Re ω<sub>221</sub></td><td>0.83</td><td>6.8%</td><td>−Im ω<sub>221</sub></td><td>0.58</td><td>11.1%</td></tr>
+<tr><td>constant</td><td>0.40</td><td>13%</td><td>−Im ω<sub>220</sub></td><td>1.75</td><td>11.2%</td></tr>
+<tr><td>mΩ<sub>H</sub></td><td colspan="2">fails (low spin)</td><td>constant</td><td>0.14</td><td>17%</td></tr>
+</table></div>
+<p>Any light-ring-like spin scaling is better than a constant, but the data cannot tell the light ring from the (2,2,0) QNM frequency, and −Im does not discriminate at all. A scale of ~0.8 Re ω<sub>220</sub> is as defensible as 0.73 mΩ<sub>LR</sub>. In the Bayesian fit the light-ring relation is a convenient one-parameter-free prior, not a measured law.</p>
+
+<h2>5. Time dependence, amplitude stability and the imaginary part</h2>
+<p>Twelve runs, t0 from −6 to 16M in 1M steps, S1 and n ≤ 2, T = 15 and 30. Three models of the extra term: a constant complex frequency (damped), the same held at the light-ring relation (LR), and a frequency evolving linearly from the strain peak, ω(s) = ω<sub>p</sub> + ω̇ s (chirped, two extra parameters).</p>
+<figure><img src="fig/5_time_dependence.png" alt="Rows for three content and window settings; columns: real part, imaginary part, amplitude at the peak, and residual fraction against start time">
+<figcaption>Coloured by spin. Columns: X; Y; |A| referred to the peak, relative to the damped value at t0 = 0; fraction of the QNM-only χ² left. Solid: damped; dotted: chirped (ω<sub>p</sub>); dashed: LR fixed.</figcaption></figure>
+<p>For S1, T = 15, over t0 = −5…10M (12 runs):</p>
+<div class="tablewrap"><table>
+<tr><th>Model</th><th>Residual left (median per run)</th><th>sd of ln|A| at peak</th><th>Notes</th></tr>
+<tr><td>Damped</td><td>5×10⁻⁵ – 1.6×10⁻³</td><td>0.22–0.98</td><td>d(Re ω)/dt0 = +0.006–0.015, d(−Im ω)/dt0 = +0.005–0.014 per M</td></tr>
+<tr><td>LR fixed</td><td>2.7×10⁻³ – 2×10⁻²</td><td>0.09–0.32</td><td>amplitude falls steadily with t0</td></tr>
+<tr><td>Chirped</td><td>1.2×10⁻⁶ – 7.6×10⁻⁴</td><td>0.41–1.00</td><td>−Im ω̇ = +0.004–0.011/M (mean 0.008); Re ω̇ = +0.001–0.007/M</td></tr>
+</table></div>
+<ul>
+<li><b>Damped:</b> both parts rise steadily with t0, so no single complex frequency describes the term. The amplitude referred to the peak wanders by a factor e^0.2–e^1.</li>
+<li><b>LR fixed:</b> the amplitude is steadier, but the residual is 10–50× larger than damped, and the amplitude falls systematically with t0. That is what a wrong, too-slowly-decaying fixed frequency looks like.</li>
+<li><b>Chirped:</b> the residual drops by 2–250× (median ~10×) relative to damped. The damping rate grows at −Im ω̇ ≈ +0.008/M in every run, which is the simple improvement asked for. At the peak, ω<sub>p</sub> sits at −Im ≈ 0.5 λ, close to the filter. Re ω̇ and ω<sub>p</sub> trade off (ω<sub>p</sub> sd 0.02–0.1 across t0), so the amplitude is still not stable. With n ≤ 2 every model is noisier, because the remainder is small.</li>
+</ul>
+<p>The amplitude test cannot succeed as posed, because the decay rate itself evolves. A model with a fixed real frequency and a linearly growing damping rate (one extra parameter) is the natural next step. With ω̇ near-universal it could even be fixed. Pinning down Re ω still needs a physical prior, such as the light-ring or (2,2,0) scaling.</p>
+
+<h2 id="mm">6. Mismatch curves and remnant recovery</h2>
+<p>Six runs (0001, 0004, 0010, 0305, 2483, 0201). Least squares on the (2,2) news with prograde (2,2,n ≤ N), T = 100M. Each is fitted with no extra term, the light-ring term (frequency fixed by the relation at the trial spin), or a horizon-frequency term. For the remnant, the mismatch is minimised over (M<sub>f</sub>, χ<sub>f</sub>), with the extra term's frequency following the trial spin. The error is ε = √((δM/M)² + δχ²).</p>
+<figure><img src="fig/4_mismatch_remnant.png" alt="Top row: mismatch against start time for six runs with and without extra terms. Bottom row: remnant error against start time with and without the light-ring term">
+<figcaption>Top: mismatch at the true remnant. Solid: QNMs only; dashed: + light-ring term; dotted: + horizon term. Bottom: remnant error ε. Solid: QNMs only; dashed: + light-ring term.</figcaption></figure>
+<div class="tablewrap"><table>
+<tr><th>Range over six runs</th><th>t0 = −5</th><th>0</th><th>5</th><th>10</th></tr>
+<tr><td>Mismatch ratio, LR / none, n ≤ 1</td><td>0.04–0.08</td><td>0.09–0.13</td><td>0.17–0.21</td><td>0.24–0.28</td></tr>
+<tr><td>Mismatch ratio, horizon / none, n ≤ 1</td><td>0.05–0.17</td><td>0.01–0.13</td><td>0.02–0.11</td><td>0.04–0.11</td></tr>
+<tr><td>Mismatch ratio, LR / none, n ≤ 3</td><td>0.17–0.21</td><td>0.27–0.34</td><td>0.37–0.59</td><td>0.46–0.94</td></tr>
+<tr><td>ε, none → LR, n ≤ 1 (t0 = −4, 0, 4, 10)</td><td>0.20–0.39 → 0.04–0.18</td><td>0.14–0.27 → 0.16–0.24</td><td>0.08–0.15 → 0.13–0.17</td><td>0.03–0.04 → 0.05–0.06</td></tr>
+<tr><td>ε, none → LR, n ≤ 3</td><td>0.06–0.15 → 0.10–0.18</td><td>0.03–0.07 → 0.06–0.08</td><td>0.01 → 0.02</td><td>0.001–0.008 → 0.003–0.012</td></tr>
+</table></div>
+<p>The light-ring term lowers the mismatch strongly: by 10× at the peak with n ≤ 1, and by 3× with n ≤ 3. But the horizon-frequency term lowers it as much or more in every run. So a lower mismatch says only that an extra degree of freedom helps, not that the light-ring model is right.</p>
+<p>Remnant recovery goes the other way. The light-ring term improves mass and spin only for fits that start before the peak with n ≤ 1. From the peak on it makes ε worse, typically by 1.3–2×, for every N. The term's frequency moves with the trial spin, so it trades off against the QNMs and opens a new direction of degeneracy. For a GW analysis that wants M<sub>f</sub> and χ<sub>f</sub>, adding a light-ring term to fits starting at t0 ≥ 0 is not recommended. Adding overtones or starting later reduces ε far more.</p>
+
+<h2>7. Outlook for GW data</h2>
+<p>(2,2) strain with white noise and T = 40. The ringdown SNR (from t0) at which adding the term gives Δχ² = 11.8 (3σ for two real amplitude parameters), median over 106 runs with 16–84% range:</p>
+<div class="tablewrap"><table>
+<tr><th>QNM content</th><th>t0 = 0, LR</th><th>t0 = 0, free</th><th>t0 = 5, LR</th><th>t0 = 10, LR</th></tr>
+<tr><td>n ≤ 1</td><td>35 (13–58)</td><td>34 (13–54)</td><td>105 (31–199)</td><td>420 (86–1300)</td></tr>
+<tr><td>n ≤ 2</td><td>124 (39–231)</td><td>112 (36–203)</td><td>670 (130–2100)</td><td>3300</td></tr>
+<tr><td>n ≤ 3</td><td>420 (110–810)</td><td>360 (100–630)</td><td>3300</td><td>6700</td></tr>
+<tr><td>n ≤ 4</td><td>1400 (330–3300)</td><td>1200 (290–1700)</td><td>6500</td><td>13 000</td></tr>
+</table></div>
+<p>The free frequency is barely more detectable than the fixed light-ring term, so a GW analysis gains almost nothing from freeing it. For a current event at ringdown SNR 10–20 the term is below threshold except in fits with n ≤ 1 from the peak, and even there only for the most favourable runs. Its practical role is as a systematic: an n ≤ 1 fit from the peak leaves residual power at the level that biases amplitudes (and, see section 6, the remnant). Two options for a GW study:</p>
+<ul>
+<li>Start the fit later (t0 ≳ 5–10M) or include n ≥ 2, where the term is negligible.</li>
+<li>If starting at the peak, add the term with a light-ring or 0.8 Re ω<sub>220</sub> frequency prior and a growing damping rate, and marginalise it as a nuisance. Do not read its parameters as a measurement of a direct wave.</li>
+</ul>
+
+<h2>Code and next steps</h2>
+<ul>
+<li>Repository: <code>/data/vault/rvnd2/Code/direct_waves_modelling</code>, initialised, nothing committed. Scripts are numbered by section; run them through <code>./run.sh</code>, which limits each process to one thread.</li>
+<li>Recommended BayRNR change: align resolutions in phase as well as in time in <code>get_residuals</code>/<code>sxs_gp</code>. Not implemented.</li>
+<li>Next: a fixed-Re, growing-Im extra term in BayRNR as a custom mode; a hierarchical X(χ<sub>f</sub>) fit; a detector-PSD version of the SNR table; the 10 single-resolution runs with a fallback noise model.</li>
+</ul>
+</main>

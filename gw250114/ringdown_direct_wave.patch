@@ -1,0 +1,273 @@
+diff --git a/ringdown/model.py b/ringdown/model.py
+index c65b184..aa86456 100644
+--- a/ringdown/model.py
++++ b/ringdown/model.py
+@@ -22,6 +22,13 @@ import logging
+ 
+ logger = logging.getLogger(__name__)
+ 
++# Tied Gaussian direct-wave term (enabled with `make_model(..., dw=True)`):
++#   h_DW ~ exp[-i w_p (s - s0) - DW_GDOT (s^2 - s0^2) / 2],  s = (t - t_peak) / M_f,
++# with w_p = DW_F * Re w_220 - i DW_G * gamma_220, in units of the remnant mass.
++DW_F = 0.91
++DW_G = 1.19
++DW_GDOT = 0.008
++
+ 
+ def smooth_truncation_logprob(a, a_max, delta, clamp_value=20.0):
+     """Compute a numerically stable log-potential for amplitude truncation.
+@@ -77,6 +84,7 @@ def rd_design_matrix(
+     aligned=False,
+     YpYc=None,
+     single_polarization=False,
++    gdot=None,
+ ):
+     """Construct the design matrix for a generic ringdown model.
+ 
+@@ -192,6 +200,9 @@ def rd_design_matrix(
+         The cross polarization coefficients; shape ``(nifo,)``.
+     Ascales : array_like
+         The amplitude scales of the damped sinusoids; shape ``(nmode,)``.
++    gdot : array_like or None
++        Optional quadratic damping rates, so that the envelope of each mode is
++        ``exp(-gamma*t - gdot*t**2/2)``; shape ``(nmode,)``.
+ 
+     Returns
+     -------
+@@ -213,7 +224,11 @@ def rd_design_matrix(
+     Ascales = jnp.reshape(Ascales, (1, 1, nmode))
+ 
+     # ct and st will have shape (nifo, nt, nmode)
+-    decay = jnp.exp(-gamma * ts)
++    if gdot is None:
++        decay = jnp.exp(-gamma * ts)
++    else:
++        gdot = jnp.reshape(gdot, (1, 1, nmode))
++        decay = jnp.exp(-gamma * ts - 0.5 * gdot * ts**2)
+     ct = Ascales * decay * jnp.cos(2 * np.pi * f * ts)
+     st = Ascales * decay * jnp.sin(2 * np.pi * f * ts)
+ 
+@@ -396,6 +411,10 @@ def make_model(
+     store_h_det: bool = False,
+     store_h_det_mode: bool = False,
+     amplitude_cutoff_fraction: float = 0.1,
++    dw: bool = False,
++    dw_dt: float = 0.0,
++    dw_ref: None | tuple[float, float] = None,
++    whitened_input: bool = False,
+ ):
+     """
+     Arguments
+@@ -495,6 +514,28 @@ def make_model(
+         is 0.5, which means the transition occurs over the upper half of the
+         amplitude range.
+ 
++    dw : bool
++        Whether to add the tied Gaussian direct-wave term (see `DW_F`, `DW_G`,
++        `DW_GDOT`) as one extra, generically polarized component with a free
++        amplitude. Its frequency is tied to the Kerr 220 mode of the sampled
++        mass and spin, or of `dw_ref` if given. Only for the marginalized,
++        non-aligned model.
++
++    dw_dt : float
++        Analysis start time minus the reference peak time, in seconds; the
++        direct-wave envelope is a Gaussian about a time fixed relative to the
++        peak.
++
++    dw_ref : None or tuple
++        Fixed `(mass, spin)` to which the direct-wave term is tied instead of
++        the sampled remnant (required when `modes` is an int).
++
++    whitened_input : bool
++        If true, the model's `ls` argument holds the inverse Cholesky factors
++        :math:`L^{-1}` instead of :math:`L`, and the marginal likelihood is
++        evaluated with matrix products (identical result, much faster on
++        CPU). Only for the marginalized model.
++
+     Returns
+     -------
+     model : function
+@@ -504,6 +545,25 @@ def make_model(
+ 
+     n_modes = modes if isinstance(modes, int) else len(modes)
+ 
++    # number of amplitude components (the direct-wave term adds one)
++    n_amp = n_modes + int(dw)
++    if whitened_input and (not marginalized or single_polarization or
++                           cosi_min is not None or cosi_max is not None or
++                           cosi is not None):
++        raise ValueError("whitened_input requires the marginalized, "
++                         "generic (non-aligned) model")
++    if dw:
++        if not marginalized or single_polarization:
++            raise ValueError("dw requires the marginalized, generic model")
++        if cosi_min is not None or cosi_max is not None or cosi is not None:
++            raise ValueError("dw is not implemented for the aligned model")
++        if dw_ref is None:
++            if isinstance(modes, int) or (1, -2, 2, 2, 0) not in [
++                tuple(m) for m in modes
++            ]:
++                raise ValueError("dw needs the 220 mode or dw_ref")
++        c220 = qnms.KerrMode((1, -2, 2, 2, 0)).coefficients
++
+     # check arguments for free damped sinusoid fits
+     if mode_ordering is not None:
+         if not isinstance(modes, int):
+@@ -733,6 +793,27 @@ def make_model(
+         # various modes should be established, and we can proceed with the
+         # rest of the model.
+ 
++        # Append the direct-wave component: frequency and damping tied to the
++        # Kerr 220 mode, plus a Gaussian envelope fixed relative to the peak;
++        # with t = ts + dw_dt measured from the peak, the envelope
++        # exp(-gdot (t^2 - dw_dt^2) / 2) is exp(-gdot dw_dt ts - gdot ts^2 / 2)
++        if dw:
++            if dw_ref is None:
++                m_dw, chi_dw = m, chi
++            else:
++                m_dw, chi_dw = dw_ref
++            f0_dw = 1 / (m_dw * qnms.T_MSUN)
++            f220 = f0_dw * chi_factors(chi_dw, c220[0])
++            g220 = f0_dw * chi_factors(chi_dw, c220[1])
++            gdot_dw = DW_GDOT * f0_dw**2
++            f = jnp.append(f, DW_F * f220)
++            g = jnp.append(g, DW_G * g220 + gdot_dw * dw_dt)
++            gdot = jnp.append(jnp.zeros(n_modes), gdot_dw)
++            numpyro.deterministic("f_dw", DW_F * f220)
++            numpyro.deterministic("g_dw", DW_G * g220)
++        else:
++            gdot = None
++
+         if swsh:
+             if fixed_cosi is None:
+                 cosi = numpyro.sample("cosi", dist.Uniform(cosi_min, cosi_max))
+@@ -751,7 +832,7 @@ def make_model(
+             a_scale = numpyro.sample(
+                 "a_scale",
+                 dist.Uniform(0, a_scale_max),
+-                sample_shape=(n_modes,)
++                sample_shape=(n_amp,)
+             )
+             # get design matrices which will have shape
+             # (n_det, ntime, nquads*nmode)
+@@ -765,9 +846,22 @@ def make_model(
+                 aligned=swsh,
+                 YpYc=YpYc,
+                 single_polarization=single_polarization,
++                gdot=gdot,
+             )
++            if whitened_input:
++                # unit-antenna cos and sin columns, (n_det, ntime, 2*nmode)
++                dm_cs = rd_design_matrix(
++                    times,
++                    f,
++                    g,
++                    jnp.ones(n_det),
++                    jnp.zeros(n_det),
++                    a_scale,
++                    single_polarization=True,
++                    gdot=gdot,
++                )
+ 
+-            n_quad_n_modes = dms.shape[2]
++            n_quad_n_amp = dms.shape[2]
+ 
+             # initialize prior mean and variance for the linear quadratures
+             # this is just a zero-mean unit Gaussian: N(mu, Lambda) with
+@@ -775,9 +869,9 @@ def make_model(
+             # (note that the scale of the quadratures has been absorbed into
+             # the design matrix, otherwise we would write
+             # Lambda = a_scale**2 I)
+-            mu = jnp.zeros(n_quad_n_modes)
+-            Lambda_inv = jnp.eye(n_quad_n_modes)
+-            Lambda_inv_chol = jnp.eye(n_quad_n_modes)
++            mu = jnp.zeros(n_quad_n_amp)
++            Lambda_inv = jnp.eye(n_quad_n_amp)
++            Lambda_inv_chol = jnp.eye(n_quad_n_amp)
+ 
+             if not prior:
+                 # iterate over detectors, computing a (marginal) posterior at
+@@ -793,6 +887,43 @@ def make_model(
+                     L = ls[i, :, :]
+                     y = strains[i, :]
+ 
++                    if whitened_input:
++                        # the same marginal likelihood in terms of the
++                        # whitened design matrix W = L^-1 M and data L^-1 y,
++                        # with `ls` holding the inverse Cholesky factors L^-1
++                        # (matrix products instead of triangular solves)
++                        # whiten the distinct cos/sin columns once and apply
++                        # the antenna patterns after: [Fp c, Fp s, Fc c, Fc s]
++                        Wcs = jnp.dot(L, dm_cs[i])
++                        W = jnp.concatenate(
++                            (fps[i] * Wcs, fcs[i] * Wcs), axis=1)
++                        yw = jnp.dot(L, y)
++                        A_inv = Lambda_inv + jnp.dot(W.T, W)
++                        A_inv_chol = jsp.linalg.cholesky(A_inv, lower=True)
++                        a = jsp.linalg.cho_solve(
++                            (A_inv_chol, True),
++                            jnp.dot(Lambda_inv, mu) + jnp.dot(W.T, yw),
++                        )
++                        rw = yw - jnp.dot(W, mu)
++                        Wt_rw = jnp.dot(W.T, rw)
++                        log_sqrt_det_B = (
++                            -jnp.sum(jnp.log(jnp.diag(L)))
++                            - jnp.sum(jnp.log(jnp.diag(Lambda_inv_chol)))
++                            + jnp.sum(jnp.log(jnp.diag(A_inv_chol)))
++                        )
++                        logl = (
++                            -0.5 * (jnp.dot(rw, rw) - jnp.dot(
++                                Wt_rw,
++                                jsp.linalg.cho_solve((A_inv_chol, True),
++                                                     Wt_rw)))
++                            - log_sqrt_det_B
++                        )
++                        numpyro.factor(f"logl_{i}", logl)
++                        mu = a
++                        Lambda_inv = A_inv
++                        Lambda_inv_chol = A_inv_chol
++                        continue
++
+                     # M acts as a coordinate transformation matrix, taking us
+                     # from the space of quadratures to the space of the data,
+                     # while M^T takes us from data space to quadrature space
+@@ -914,24 +1045,24 @@ def make_model(
+                 # = Lambda.
+                 if swsh or single_polarization:
+                     ax_unit = numpyro.sample(
+-                        "ax_unit", dist.Normal(0, 1), sample_shape=(n_modes,)
++                        "ax_unit", dist.Normal(0, 1), sample_shape=(n_amp,)
+                     )
+                     ay_unit = numpyro.sample(
+-                        "ay_unit", dist.Normal(0, 1), sample_shape=(n_modes,)
++                        "ay_unit", dist.Normal(0, 1), sample_shape=(n_amp,)
+                     )
+                     unit_quads = jnp.concatenate((ax_unit, ay_unit))
+                 else:
+                     apx_unit = numpyro.sample(
+-                        "apx_unit", dist.Normal(0, 1), sample_shape=(n_modes,)
++                        "apx_unit", dist.Normal(0, 1), sample_shape=(n_amp,)
+                     )
+                     apy_unit = numpyro.sample(
+-                        "apy_unit", dist.Normal(0, 1), sample_shape=(n_modes,)
++                        "apy_unit", dist.Normal(0, 1), sample_shape=(n_amp,)
+                     )
+                     acx_unit = numpyro.sample(
+-                        "acx_unit", dist.Normal(0, 1), sample_shape=(n_modes,)
++                        "acx_unit", dist.Normal(0, 1), sample_shape=(n_amp,)
+                     )
+                     acy_unit = numpyro.sample(
+-                        "acy_unit", dist.Normal(0, 1), sample_shape=(n_modes,)
++                        "acy_unit", dist.Normal(0, 1), sample_shape=(n_amp,)
+                     )
+                     unit_quads = jnp.concatenate(
+                         (apx_unit, apy_unit, acx_unit, acy_unit)
+@@ -939,7 +1070,7 @@ def make_model(
+ 
+                 quads = mu + jsp.linalg.solve(Lambda_inv_chol.T, unit_quads)
+                 get_quad_derived_quantities(
+-                    n_modes,
++                    n_amp,
+                     dms,
+                     quads,
+                     a_scale,

@@ -1,0 +1,252 @@
+<title>Tied Gaussian Direct-Wave Model</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=IBM+Plex+Sans:wght@500;600&family=IBM+Plex+Mono:wght@400&display=swap">
+<style>
+/* Layout: a single reading column, like a technical note; equations full width, numbered on the right. */
+:root {
+  --paper: #fbfcfd;
+  --ink: #1b2129;
+  --muted: #5a6573;
+  --rule: #d9dee5;
+  --accent: #2b5b8a;
+  --panel: #eef2f6;
+  --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+  --sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #13171c; --ink: #dfe4ea; --muted: #97a2b0; --rule: #2c333c; --accent: #8db8e3; --panel: #1b2128;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #13171c; --ink: #dfe4ea; --muted: #97a2b0; --rule: #2c333c; --accent: #8db8e3; --panel: #1b2128;
+  color-scheme: dark;
+}
+body { background: var(--paper); color: var(--ink); font: 17px/1.62 var(--serif); }
+main {
+  max-width: 46rem; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 2.5rem 4rem;
+  display: flex; flex-direction: column; gap: 0.9rem;
+}
+h1, h2 { font-family: var(--sans); font-weight: 600; text-wrap: balance; line-height: 1.25; margin: 0; }
+h1 { font-size: 1.75rem; }
+h2 { font-size: 1.15rem; margin-top: 1.6rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
+h2 .step { color: var(--accent); font-weight: 500; margin-right: 0.4em; }
+p, ul { margin: 0; }
+ul { padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.35rem; }
+.lede { color: var(--muted); }
+.meta { font-family: var(--sans); font-size: 0.82rem; color: var(--muted); letter-spacing: 0.02em; }
+a { color: var(--accent); }
+.eq { overflow-x: auto; overflow-y: hidden; }
+.box { background: var(--panel); border-left: 3px solid var(--accent); padding: 0.9rem 1rem; display: flex; flex-direction: column; gap: 0.6rem; }
+.box-label { font-family: var(--sans); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; font-size: 0.92rem; width: 100%; }
+th, td { text-align: left; padding: 0.4rem 0.7rem 0.4rem 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-family: var(--sans); font-weight: 500; font-size: 0.8rem; color: var(--muted); letter-spacing: 0.02em; }
+td.num { font-family: var(--mono); font-size: 0.85rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.note { font-size: 0.9rem; color: var(--muted); }
+mjx-container[display="true"] { margin: 0.6rem 0 !important; }
+</style>
+
+<main>
+  <div class="meta">direct_waves_modelling · nuisance term for ringdown fits · 31 Oct 2026</div>
+  <h1>The tied Gaussian direct-wave term</h1>
+  <p class="lede">How the one-amplitude sine-Gaussian term follows from the saddle-point direct wave of Oshita, Ma, Chen &amp; Yang
+    (<a href="https://arxiv.org/abs/2509.09165">arXiv:2509.09165</a>), how it relates to the frequency tracks of
+    Dyer et al. (<a href="https://arxiv.org/abs/2610.25176">arXiv:2610.25176</a>, Fig. 2), and which parts are derived and which calibrated.</p>
+
+  <div class="box">
+    <div class="box-label">Result</div>
+    <p>The term is the direct wave with its instantaneous complex frequency expanded to first order in time about the strain peak, and with the real chirp dropped:</p>
+    <div class="eq">\[
+      h_{\rm DW}(s) = A\,\exp\!\Big[-i\,\omega_p\, s \;-\; \tfrac12\,\dot\gamma\, s^2\Big],
+      \qquad \omega_p = a\, m\Omega_{\rm LR} - i\, b\,\kappa ,
+    \]</div>
+    <p>Here \(s=(t-t_{\rm peak})/M_f\), \(A\) is the only free parameter (one complex amplitude, linear), and \(a\approx0.87\), \(b\approx0.45\), \(\dot\gamma\approx 0.008\) are fixed by calibration to NR. Everything else is set by \((M_f,\chi_f)\). The form is derived; the three numbers are not.</p>
+  </div>
+
+  <h2><span class="step">Step 1</span>The saddle-point direct wave</h2>
+  <p>For a source plunging into a Kerr black hole, Oshita et al. split the time-domain signal at infinity into the QNM poles and a saddle-point contribution, the direct wave (their Eqs. 5–7, here in units of \(M_f\)):</p>
+  <div class="eq">\[
+  \begin{equation}
+    h_{\rm DW}(u) \simeq \mathcal{A}(u)\, \exp\!\Big[-i\!\int^{u}\!\omega_G(u')\,du'\Big],
+    \qquad
+    \mathcal{A} = \frac{\hat D_{\ell m\omega_G}\,\tilde Z_{\ell m\omega_G}}{1+\beta}\bigg|_{t=t_{\rm ret}(u)},
+  \label{eq:dw}
+  \end{equation}
+  \]</div>
+  <div class="eq">\[
+  \begin{equation}
+    \omega_G(t) = m\hat\Omega(t) - i\hat g(t),
+    \qquad
+    \hat\Omega = \frac{\beta\,\Omega_H + \Omega}{1+\beta},
+    \qquad
+    \hat g = \frac{2\beta\,\kappa}{1+\beta}.
+  \label{eq:omegaG}
+  \end{equation}
+  \]</div>
+  <ul>
+    <li>Each retarded time \(u\) maps to one emission time \(t\) on the trajectory through \(u=t-x(t)\), with \(x\) the tortoise coordinate. This mapping is what makes the wave “direct”.</li>
+    <li>\(\beta=-dx/dt\) is the infall speed and \(\Omega=d\phi/dt\) the orbital frequency of the source; \(\Omega_H\) and \(\kappa\) are the horizon frequency and surface gravity.</li>
+    <li>\(\hat D_{\ell m\omega}\) is a greybody (screening) factor. It vanishes at \(m\Omega_H - in\kappa\), which removes the “horizon mode” itself.</li>
+    <li>As the source falls in, \(\beta: 0\to1\) and \(\Omega\to\Omega_H\), so \(\omega_G\) moves from about \(m\Omega\) towards \(m\Omega_H - i\kappa\).</li>
+    <li>Their masking test (Fig. 6) shows the emission is sourced mainly near the light ring. This agrees with arXiv:2610.25176, which finds no evidence for emission from well inside it.</li>
+  </ul>
+  <p class="note">Eq. (7) of Oshita et al. is for \(r\Psi_4\). Strain and news differ by powers of \(-i\omega_G\), which vary slowly and are absorbed into \(\mathcal{A}\).</p>
+
+  <h2><span class="step">Step 2</span>One effective complex frequency</h2>
+  <p>Fold the slowly varying amplitude into the frequency by defining</p>
+  <div class="eq">\[
+  \begin{equation}
+    \omega_{\rm eff}(u) \equiv \omega_G(u) + i\,\frac{d\ln\mathcal{A}}{du}
+    \quad\Longrightarrow\quad
+    h_{\rm DW}(u) = \mathcal{A}_0 \exp\!\Big[-i\!\int^{u}\!\omega_{\rm eff}\,du'\Big],
+    \qquad
+    \omega_{\rm eff} = i\,\frac{\dot h_{\rm DW}}{h_{\rm DW}} .
+  \label{eq:omegaeff}
+  \end{equation}
+  \]</div>
+  <p>This is exact. Its real and imaginary parts are</p>
+  <div class="eq">\[
+  \begin{equation}
+    \mathrm{Re}\,\omega_{\rm eff} = m\hat\Omega - \frac{d\arg\mathcal{A}}{du},
+    \qquad
+    -\mathrm{Im}\,\omega_{\rm eff} = \hat g - \frac{d\ln|\mathcal{A}|}{du}.
+  \label{eq:parts}
+  \end{equation}
+  \]</div>
+  <p>\(\omega_{\rm eff}\) is the quantity an instantaneous-frequency measurement returns, so it is what Fig. 2 of arXiv:2610.25176 plots (after the rational filter; see Step 7).</p>
+
+  <h2><span class="step">Step 3</span>Taylor expansion about the strain peak</h2>
+  <p>Let \(s=(u-u_p)/M_f\), with \(u_p\) the strain peak. Expand</p>
+  <div class="eq">\[
+  \begin{equation}
+    \omega_{\rm eff}(s) = \omega_p + \dot\omega_p\, s + \mathcal{O}(s^2),
+    \qquad
+    \dot\omega_p \equiv \dot\omega_r - i\dot\gamma ,
+  \label{eq:taylor}
+  \end{equation}
+  \]</div>
+  <p>and integrate:</p>
+  <div class="eq">\[
+  \begin{equation}
+    h_{\rm DW}(s) = A\,\exp\!\Big[-i\omega_p s \;-\; \tfrac{i}{2}\dot\omega_r s^2 \;-\; \tfrac12\dot\gamma s^2 \;+\; \mathcal{O}(s^3)\Big].
+  \label{eq:chirplet}
+  \end{equation}
+  \]</div>
+  <p>This is a first-order expansion of the instantaneous complex frequency, or equivalently a second-order expansion of \(\ln h_{\rm DW}\). It is the same Gaussian approximation the saddle-point method itself rests on. Keeping \(\dot\omega_r\) gives the chirplet (“C”) model of <code>7_term_models.py</code>.</p>
+  <p>Matching \eqref{eq:parts} term by term gives the physical content of each coefficient:</p>
+  <div class="eq">\[
+  \begin{aligned}
+    \mathrm{Re}\,\omega_p &= m\hat\Omega - \frac{d\arg\mathcal{A}}{du}\bigg|_p, &
+    \gamma_p \equiv -\mathrm{Im}\,\omega_p &= \hat g - \frac{d\ln|\mathcal{A}|}{du}\bigg|_p, \\[4pt]
+    \dot\omega_r &= m\frac{d\hat\Omega}{du} - \frac{d^2\arg\mathcal{A}}{du^2}\bigg|_p, &
+    \dot\gamma &= \frac{d\hat g}{du} - \frac{d^2\ln|\mathcal{A}|}{du^2}\bigg|_p .
+  \end{aligned}
+  \]</div>
+
+  <h2><span class="step">Step 4</span>Drop the real chirp</h2>
+  <p>Setting \(\dot\omega_r=0\) gives the tied Gaussian,</p>
+  <div class="eq">\[
+  \begin{equation}
+    h_{\rm DW}(s) = A\,\exp\!\Big[-i\omega_p s - \tfrac12\dot\gamma s^2\Big],
+    \qquad
+    \omega_{\rm eff}(s) = \omega_p - i\dot\gamma\, s .
+  \label{eq:g1}
+  \end{equation}
+  \]</div>
+  <p>Three independent reasons support dropping it:</p>
+  <ul>
+    <li><b>Fig. 2 of arXiv:2610.25176.</b> The tracks are nearly vertical straight lines, and the SXS:BBH:0305 time markers are roughly evenly spaced. That is constant \(\mathrm{Re}\,\omega_{\rm eff}\) with \(-\mathrm{Im}\,\omega_{\rm eff}\) rising linearly in time, which is exactly \eqref{eq:g1}.</li>
+    <li><b>Oshita et al.</b> \(\mathrm{Re}\,\omega\) is quasi-stable, close to \(m\Omega_H\) at high spin, because frame dragging locks \(d\phi/dt\) to \(\Omega_H\) near the horizon.</li>
+    <li><b>Free chirplet fits</b> (12 runs, \(t_0=-5, 0\)): \(\dot\omega_r = 0.002\pm0.003\). Across the envelope width of about \(11M\) the carrier drifts by about 0.02, roughly 5%.</li>
+  </ul>
+  <p>In a fit window starting at \(s_0\), the column is normalised to one at the window start:</p>
+  <div class="eq">\[
+    h_{\rm DW}(s) = A_0\exp\!\Big[-i\omega_p(s-s_0) - \tfrac12\dot\gamma\,(s^2-s_0^2)\Big], \qquad s\ge s_0 .
+  \]</div>
+  <p>The envelope \(|h_{\rm DW}|\propto \exp(-\gamma_p s - \tfrac12\dot\gamma s^2)\) is a single burst: a sine-Gaussian (Gabor wavelet) centred at \(s_c=-\gamma_p/\dot\gamma\approx-12\) with width \(\sigma=\dot\gamma^{-1/2}\approx 11\). Its damping rate \(\gamma(s)=\gamma_p+\dot\gamma s\) is negative before \(s_c\) (the term grows as the source brightens) and positive afterwards (the emission switches off).</p>
+
+  <h2><span class="step">Step 5</span>Closing the model with remnant quantities</h2>
+  <p>To avoid nonlinear parameters, the two numbers in \(\omega_p\) and the rate \(\dot\gamma\) are tied to \((M_f,\chi_f)\):</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Coefficient</th><th>Physical origin</th><th>Natural scale</th><th>Calibrated value</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>\(\mathrm{Re}\,\omega_p\)</td>
+        <td>\(m\hat\Omega\) at the peak: a blend of orbital and horizon rotation. With the source near the light ring, \(\Omega\approx\Omega_{\rm LR}\).</td>
+        <td>\(m\Omega_{\rm LR}\) (close to \(\mathrm{Re}\,\omega_{220}\) in the eikonal limit)</td>
+        <td class="num">0.91 Re ω220<br>= 0.86–0.88 mΩ_LR<br>for χ = 0.1–0.9</td>
+      </tr>
+      <tr>
+        <td>\(\gamma_p=-\mathrm{Im}\,\omega_p\)</td>
+        <td>Redshift damping \(2\beta\kappa/(1+\beta)\) plus screening and source modulation.</td>
+        <td>\(\kappa\) (Oshita et al.) or \(\lambda\) (light ring); early fits cannot separate them</td>
+        <td class="num">0.55 λ<br>= 0.42–0.49 κ</td>
+      </tr>
+      <tr>
+        <td>\(\dot\gamma\)</td>
+        <td>The damping grows as the source accelerates inwards (\(\hat g: 0\to\kappa\)) and screening switches on.</td>
+        <td>\(\kappa/\Delta u\) with \(\Delta u\sim 20M\): about 0.01</td>
+        <td class="num">0.008 M⁻²<br>(free fits 0.003–0.016)</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Two independent estimates put \(\dot\gamma\) at the right order:</p>
+  <ul>
+    <li><b>Plunge timescale.</b> \(\hat g\) rises by about \(\kappa\approx0.21\) (at \(\chi_f=0.69\)) over the roughly \(20M\) of plunge, giving about 0.01.</li>
+    <li><b>BOB analogy.</b> The BOB amplitude \(\operatorname{sech}[(t-t_p)/\tau]\) has \(\ln\operatorname{sech}x = -x^2/2+\mathcal{O}(x^4)\), a Gaussian with \(\dot\gamma_{\rm BOB}=1/\tau^2=(\mathrm{Im}\,\omega_{220})^2\approx 0.004\text{–}0.008\). That describes the whole signal, not the residual, so it is only an analogy.</li>
+  </ul>
+  <p>The fitted \(\dot\gamma\) shows no clear spin trend (correlation with \(\chi_f\) about 0.4, noisy), and the filtered NR tracks rise at 0.008–0.011 per \(M\). A single fixed value is therefore defensible at current precision: the physics sets its order of magnitude and the fits set its value.</p>
+
+  <h2><span class="step">Step 6</span>Where the expansion fails</h2>
+  <ul>
+    <li><b>Late times.</b> The true damping rate saturates: \(\hat g\to\kappa\), and Oshita et al. find it eventually exceeds \(\kappa\) through screening; in BOB it tends to \(1/\tau\). The linear rate in \eqref{eq:g1} keeps growing, so the term dies too quickly. By then it is a factor of order \(e^{-5}\) below the \((2,2,0)\) mode, so the error is immaterial.</li>
+    <li><b>Early times.</b> Before \(s_c\approx-12\) the Gaussian rises as a mirror image of its decay, while the real signal turns into the inspiral.</li>
+    <li><b>Validity.</b> The expansion holds for \(|s|\lesssim\sigma\approx11\) about the peak, which is where the term matters. Windows starting well before about \(-10M\) are outside it; our tests went to \(t_0=-6M\).</li>
+    <li><b>Next order.</b> The fuller model is \eqref{eq:dw} with \(\omega_G\) evaluated along a geodesic, which needs a trajectory and an extreme-to-comparable mass-ratio mapping. Oshita et al. report visible mismatches for SXS:BBH:0305. The next order up from \eqref{eq:g1} would be a saturating damping rate, with extra parameters. Neither is warranted for detector data.</li>
+  </ul>
+
+  <h2><span class="step">Step 7</span>Relation to arXiv:2610.25176</h2>
+  <ul>
+    <li><b>Fig. 2 is the empirical case for first order.</b> Constant \(\mathrm{Re}\,\omega_{\rm eff}\) with \(-\mathrm{Im}\,\omega_{\rm eff}\) linear in time is \eqref{eq:g1}, so the tied Gaussian is the minimal waveform with that behaviour.</li>
+    <li><b>Light-ring scaling.</b> The paper's remnant scaling matches \(\mathrm{Re}\,\omega_p\approx0.87\,m\Omega_{\rm LR}\) at every spin, and both papers place the emission near the light ring.</li>
+    <li><b>Filtered and unfiltered frequencies differ.</b> The rational filter removes power near \(\omega_{220}\) and its overtones, which drags a near-QNM burst to lower frequency. The filtered tracks sit at about \(0.73\,m\Omega_{\rm LR}\), while the coefficient in the unfiltered model is about \(0.87\,m\Omega_{\rm LR}\). Passing the tied Gaussian through the same filter lowers its \(t=0\) frequency from 0.91 to 0.69–0.76 \(\mathrm{Re}\,\omega_{220}\), where the NR tracks are (0.72–0.81).</li>
+    <li><b>Only the unfiltered value works as a model.</b> In the mass/spin test (median \(\varepsilon\) over 6 runs, \(n\le1\), \(t_0=0\)): no term 0.19; Gaussian with the filtered-track frequency 0.154; tied Gaussian 0.018.</li>
+  </ul>
+
+  <h2>Suggested wording</h2>
+  <div class="box">
+    <p>Following the saddle-point picture of Oshita et al., we write the merger transient as \(h\propto\exp(-i\!\int\!\omega_{\rm eff}\,du)\). Its instantaneous frequency has a nearly constant real part and a damping rate that grows linearly in time (Fig. 2). Expanding \(\omega_{\rm eff}\) to first order about the peak gives a sine-Gaussian,
+    \[
+      h_{\rm DW} = A\exp\!\big[-i\omega_p s - \tfrac12\dot\gamma s^2\big],\qquad
+      \omega_p = 0.87\,m\Omega_{\rm LR} - 0.45\,i\kappa,\qquad \dot\gamma = 0.008\,M_f^{-2},
+    \]
+    whose coefficients are calibrated to NR. The term adds one complex amplitude and no nonlinear parameters.</p>
+  </div>
+
+  <h2>Caveats</h2>
+  <ul>
+    <li>The calibration (0.91, 0.55, 0.008) comes from fits to the news on 12 runs and should be re-derived on strain across the catalogue.</li>
+    <li>The rewrite in terms of \(m\Omega_{\rm LR}\) and \(\kappa\) uses the spin-averaged ratios above. Its effect on the mass/spin test has not been re-run.</li>
+    <li>The mass/spin tests are noise-free least squares on 6 runs. A Bayesian check with GP noise is still to do.</li>
+  </ul>
+  <p class="note">Scripts: <code>7_term_models.py</code>, <code>7_linear_nuisance.py</code>, <code>9_frequency_tracks.py</code> in <code>direct_waves_modelling</code>.</p>
+</main>
+
+<script>
+window.MathJax = {
+  tex: { inlineMath: [["\\(", "\\)"]], displayMath: [["\\[", "\\]"]], tags: "ams" },
+  svg: { fontCache: "global" }
+};
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script>
