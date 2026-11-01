@@ -62,8 +62,17 @@ Each fit takes 1–7 h with four running at once.
   (about 0.9 at t0 = 0 and 3) falls to about 0.45 with the DW term, below the predicted curve rather than above it.
 
 **Next**
-1. If `results/220+d221_dw/t9.npz` and the four `d220+221+d440*` results are missing, run
-   `./queue.sh jobs_fig24.txt`.
-2. Run `./run.sh plots.py fig2dw fig4`. `figs/fig4.png` in git is an old plotting test, not a result.
+1. The four `d220+221+d440` (Fig. 4 analogue) fits were still running after 8-10 h when the machine shut down, with
+   no ESS doubling yet; they are not in `results/`. Rather than rerun them with NUTS as is, first speed up the fits
+   (shorter segment, or a GPU; see below), then `./queue.sh jobs_fig24.txt`. Fig. 2 (both versions) is complete.
+2. Run `./run.sh plots.py fig4`. `figs/fig4.png` in git is an old plotting test, not a result.
 3. Check that the fall of A_DW with t0 matches the term's own decay, exp(-gamma_DW dt - gdot dt^2/2), i.e. that the
    fits see one consistent DW rather than a different one at each start time.
+
+**Speed.** One likelihood call with its gradient costs about 13 ms (2 x 2458 x 2458 whitening for the 0.6 s LVK
+segment), and NUTS needs about 100-150 calls per iteration, so a fit takes hours on one CPU core per chain. Options, in
+order of payoff:
+- a grid or nested sampler for the plain QNM models (mass, spin and the amplitude scales);
+- a GPU with fast float64;
+- a 0.1-0.2 s segment (check against the LVK results at one t0 first);
+- whiten the data once instead of on every call.
