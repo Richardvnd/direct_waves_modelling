@@ -7,3 +7,12 @@ __pycache__/
 !gw250114/results/**/*.npz
 gw250114/ringdown/
 gw250114/lvk_release
+gw250114/gwosc/
+# fast-grid outputs (cheap to regenerate, ~1.7 GB); keep the cached NR waveform (sxs.load needs the network)
+gw250114/results/deviation/
+gw250114/results/freefreq/
+gw250114/results/grid/
+gw250114/results/grid_amplitudes/
+gw250114/results/lvk221/
+gw250114/results/injections/*
+!gw250114/results/injections/nr_0305.npz

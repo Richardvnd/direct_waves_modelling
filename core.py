@@ -48,7 +48,7 @@ warnings.filterwarnings("ignore", message=".*metadata.*")
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 RESULTS = os.path.join(ROOT, "results")
-CCE_ROOT = "/data/rvnd2-2/CCE_data/superrest_data"
+CCE_ROOT = os.environ.get("CCE_ROOT", "/data/rvnd2-2/CCE_data/superrest_data")   # superrest pickles (cluster default)
 SIM_FILE = os.path.join(ROOT, "simulations.txt")
 
 
@@ -219,7 +219,7 @@ def linear_part(wf, modes, t0, T, K, spherical_modes=((2, 2),)):
 
 def _real(x, factor):
     """Complex (S, N, ...) -> real (2 S N, ...) with the inner product factor Re(x^H y) built in."""
-    x = jnp.reshape(x, (-1,) + x.shape[2:])
+    x = jnp.reshape(x, (x.shape[0] * x.shape[1],) + x.shape[2:])         # explicit: (-1, 0) fails with no QNMs
     return jnp.sqrt(factor) * jnp.concatenate([jnp.real(x), jnp.imag(x)], axis=0)
 
 
@@ -252,17 +252,23 @@ class ExtraTerm:
 
     `modes` are the fixed-frequency QNMs; the extra term enters spherical mode `target` (or every fitted spherical mode
     with the weights `mixing`, a dict {(l, m): coefficient}). `term(theta, t, Mf, t0)` gets the window's times measured
-    from t0 (simulation units) and the absolute start time t0.
+    from t0 (simulation units) and the absolute start time t0. `fixed(t, Mf, t0)` optionally returns further columns
+    (a list of (N,) complex arrays on the same times, in the same spherical modes as the extra term) that join the QNMs
+    as fixed-shape terms with free (flat-prior, marginalised) amplitudes, e.g. a tied direct-wave term.
     """
 
     def __init__(self, wf, modes, t0, T, K, term=damped, spherical_modes=((2, 2),), target=(2, 2), mixing=None,
-                 prior_scale=1.0):
+                 prior_scale=1.0, fixed=None):
         inputs, lin = linear_part(wf, modes, t0, T, K, spherical_modes)
         self.inputs, self.lin, self.window, self.term, self.t0 = inputs, lin, lin.window, term, t0
         self.weights = np.array([(mixing or {target: 1.0}).get(tuple(lm), 0.0) for lm in inputs.spherical_modes],
                                 complex)
         factor = self.window.factor
         G = np.asarray(_real(lin.WM, factor))                     # (D, Q)
+        if fixed is not None:
+            for f in fixed(np.asarray(self.window.t), inputs.Mf, t0):
+                wu = self.window.whiten(self.weights[:, None, None] * jnp.asarray(f)[None, :, None])[..., 0]
+                G = np.column_stack([G, np.asarray(_real(jnp.stack([wu, 1j * wu], axis=-1), factor))])
         wr = np.asarray(_real(lin.wr, factor))
         if G.shape[1]:
             U, s, _ = np.linalg.svd(G, full_matrices=False)

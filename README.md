@@ -39,6 +39,11 @@ Times are in units of the remnant mass from the peak of the (2,2) strain; freque
 | `11_noise_injection*.py` | The same with detector-like noise, where only the 220 and perhaps the 221 are measurable |
 | `12_amplitude_stability.py` | Amplitude stability against start time for CCE:0010 |
 | `13_hierarchical*.py` | Free-frequency Bayesian fits over the SXS runs, combined hierarchically |
+| `14_fig2_tracks*.py` | Fig. 2 of arXiv:2610.25176 unscaled for ten aligned SXS runs (downloaded via `sxs`), against the tied Gaussian raw and after the same filter |
+| `15_mismatch_0305*.py` | As 4_mismatch_remnant for SXS:BBH:0305 only, t0 = -30..30 M_f, n <= 0..4, with no extra term, the constant LR term, or the tied Gaussian anchored to the 220 or to the light ring; plus the fits split into QNM and extra-term parts |
+| `16_freefreq_0305*.py` | Free-frequency search for the fundamental mode in SXS:BBH:0305 (one free damped sinusoid, BayRNR GP likelihood on adaptive grids), t0 = -20..10 M_f, alone and with the tied Gaussian DW fixed at the true remnant; cf. Fig. 2 of arXiv:2509.08099 |
+| `17_envelopes*.py` | Is there an equally simple DW envelope that works better? Gaussian (current and recalibrated), sech, sech decaying at kappa, Lorentzian and a damped sinusoid, calibrated on five aligned runs and tested on five others (mismatch and remnant error) |
+| `19_recalibrate_recovery*.py` | The tied DW's three constants (carrier, damping, gdot) recalibrated to minimise the remnant error rather than the mismatch, on the 17_envelopes training runs and t0 = -20..0, N = 0..2; tested on the other five runs. Result (0.940, 1.547, 0.0063), `fast_grid.DW_VARIANTS["dwrec"]` (`figs/19_recalibrate_recovery.png`). With the argument `strain`, the same on the (2,2) strain: (0.910, 1.723, 0.0079), `DW_VARIANTS["dwrec_h"]` |
 | `gw250114/` | Reanalysis of the GW250114 ringdown with the term in `ringdown` (see `gw250114/README.md`) |
 | `notes/` | The derivation of the tied Gaussian term (`tied_gaussian_derivation.html`) and the earlier report |
 
