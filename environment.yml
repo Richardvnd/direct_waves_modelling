@@ -1,0 +1,28 @@
+# mainvenv: ringdown (Richardvnd fork, with the GDW as mode n = -2), BayRNR and this repo's scripts/notebooks.
+# Expects the sibling checkouts ../ringdown (https://github.com/Richardvnd/ringdown) and ../BayRNR
+# (https://github.com/Richardvnd/BayRNR); both are installed editable, so edits there take effect without reinstalling.
+#   conda env create -f environment.yml          (run from direct_waves_modelling/)
+#   conda activate mainvenv
+#   python -m ipykernel install --user --name mainvenv --display-name "Python (mainvenv)"
+# Exact versions that were resolved are in requirements-lock.txt.
+name: mainvenv
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pip
+  - ligo-segments          # gwpy dependency; no arm64 wheel on PyPI, so from conda-forge
+  - pip:
+      - -e ../ringdown
+      - -e ../BayRNR[plot]
+      - matplotlib
+      - seaborn
+      - pandas
+      - arviz
+      - h5py
+      - natsort
+      - emcee
+      - sxs
+      - gwpy==3.0.10
+      - jupyterlab
+      - ipykernel

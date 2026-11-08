@@ -19,3 +19,6 @@ archive/gw250114/results/injections/*
 # rebuild: old work's results (1.5 GB of pickles) and GWOSC data (re-downloadable) stay local
 archive/results/
 gw150914/data/
+archive/gw250114/data/
+archive/gw250114/gwosc/
+archive/gw250114/lvk_release/
