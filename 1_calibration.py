@@ -1,11 +1,14 @@
-"""Calibrate the Gaussian direct wave's (GDW's) three constants (A, B, C) jointly by least squares on NR (2,2) data.
+"""Calibrate the Gaussian direct wave (alpha, beta, gamma) by least squares on the (2,2) strain of the 114 non-precessing
+runs of arXiv:2610.25176; writes results/1_calibration.json."""
 
-For each trial (A, B, C), every run and start time is fitted by unweighted linear least squares (QNMs plus the GDW,
-all amplitudes free), and the mean log fraction of the data left in the residual is minimised. Run with the argument
-`strain` or `news` (default).
-"""
+# GDW: exp(-i omega_p s - gamma s^2 / 2), omega_p = alpha m Omega_LR - i beta lambda (prograde light ring), s = (t - t_peak) / M_f.
+# Each run and start time is fitted by least squares with five QNMs plus the GDW, and the mean log residual fraction is
+# minimised; gamma = 0 is the paper's LRDW. The constants are also fitted on each half of the run list as a check.
 
-import sys
+import importlib.util
+import json
+import os
+from multiprocessing import Pool
 
 import bayrnr
 import numpy as np
@@ -13,43 +16,91 @@ from scipy.optimize import minimize
 
 from core import load_cce
 
-KIND = sys.argv[1] if len(sys.argv) > 1 else "news"
-RUNS = ["SXS:BBH_ExtCCE:0001", "SXS:BBH_ExtCCE:0004", "SXS:BBH_ExtCCE:0010", "SXS:BBH:0186", "SXS:BBH:0201",
-        "SXS:BBH:0293", "SXS:BBH:2156", "SXS:BBH:2160", "SXS:BBH:2208", "SXS:BBH:2480", "SXS:BBH:2483", "SXS:BBH:2486"]
+HERE = os.path.dirname(os.path.abspath(__file__))
+SIM_FILE = os.path.join(os.path.dirname(HERE), "direct_waves_LR", "simulations.py")
+CACHE = os.path.join(HERE, "results", "1_calibration_data.npz")
 T0S = [-5.0, 0.0, 5.0]   # window starts, M_f from the strain peak
 T = 15.0                 # window length, M_f
 QNMS = [(2, 2, 0, 1), (2, 2, 1, 1), (2, 2, 0, -1), (2, 2, 1, -1), (3, 2, 0, 1)]   # (l, m, n, p); p = -1 is the mirror
-START = [0.91, 1.19, 0.008]                                                       # archive/dw_term.py
+START = (0.7283, 0.6842, 0.0071)   # paper LRDW (alpha, beta) and the previous GDWstrain gamma
+REFERENCES = {   # (base, constants) for comparison
+    "LRDW (paper, gamma = 0)": ("LR", (0.7283, 0.6842, 0.0)),
+    "previous GDWstrain (220-based)": ("220", (0.891, 1.627, 0.0071)),
+}
 
 
-def residual_fraction(s, y, omegas, s0, gdw=None):
-    """|y - fit|^2 / |y|^2 over [s0, s0 + T), with an optional GDW column of constants `gdw` = (A, B, C)."""
+def simulations():
+    spec = importlib.util.spec_from_file_location("simulations", SIM_FILE)
+    sims = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(sims)
+    return [r["id"] for r in sims.read_sims() if r["batch"] != "antialigned" and r["type"] != "precessing"]
+
+
+def load(run):
+    """s = t / M_f from the strain peak, the (2,2) strain and chi_f, cut to the calibration windows."""
+    wf = load_cce(run.split(":")[-1], "strain") if "ExtCCE" in run else bayrnr.load_sxs(run, kind="strain", download=False)
+    s = wf.times / wf.Mf
+    keep = (s >= min(T0S)) & (s < max(T0S) + T)
+    return s[keep], np.asarray(wf[(2, 2)])[keep], wf.chif
+
+
+def residual_fraction(s, y, chif, s0, gdw=None, base="LR"):
+    """|y - fit|^2 / |y|^2 over [s0, s0 + T), with an optional GDW column of constants `gdw` = (alpha, beta, gamma).
+
+    base = "220" gives the previous GDW, whose peak frequency is built on the 220 QNM instead of the light ring.
+    """
     w = (s >= s0) & (s < s0 + T)
     s, y = s[w], y[w]
-    X = np.exp(-1j * np.outer(s - s0, omegas))
+    X = np.exp(-1j * np.outer(s - s0, [bayrnr.kerr.omega(*q, chif) for q in QNMS]))
     if gdw is not None:
-        A, B, C = gdw
-        w_p = A * omegas[0].real + 1j * B * omegas[0].imag
-        X = np.column_stack([X, np.exp(-1j * w_p * (s - s0) - 0.5 * C * (s**2 - s0**2))])
+        a, b, g = gdw
+        ref = bayrnr.kerr.omega_light_ring(2, chif) if base == "LR" else bayrnr.kerr.omega(2, 2, 0, 1, chif)
+        w_p = a * ref.real + 1j * b * ref.imag
+        X = np.column_stack([X, np.exp(-1j * w_p * (s - s0) - 0.5 * g * (s**2 - s0**2))])
     amps = np.linalg.lstsq(X, y, rcond=None)[0]
     return np.sum(np.abs(y - X @ amps) ** 2) / np.sum(np.abs(y) ** 2)
 
 
-data = []
-for run in RUNS:
-    wf = load_cce(run.split(":")[-1], KIND) if "ExtCCE" in run else bayrnr.load_sxs(run, kind=KIND, download=False)
-    data.append((wf.times / wf.Mf, wf[(2, 2)], np.array([bayrnr.kerr.omega(*q, wf.chif) for q in QNMS])))   # M_f units
+def cost(gdw, data, base="LR"):
+    return np.mean([np.log(residual_fraction(s, y, c, s0, gdw, base)) for s, y, c in data for s0 in T0S])
 
 
-def cost(gdw):
-    return np.mean([np.log(residual_fraction(s, y, om, s0, gdw)) for s, y, om in data for s0 in T0S])
+def calibrate(data):
+    res = minimize(cost, START, args=(data,), method="Nelder-Mead", options=dict(xatol=1e-5, fatol=1e-12))
+    return tuple(float(v) for v in res.x), float(res.fun)
 
 
-best = minimize(cost, START, method="Nelder-Mead", options=dict(xatol=1e-5, fatol=1e-12))
-print(f"{KIND}: geometric mean residual fraction")
-print(f"QNMs only    : {np.exp(cost(None)):.3e}")
-print(f"archive      : {np.exp(cost(START)):.3e}  (A, B, C) = {START}")
-print(f"recalibrated : {np.exp(best.fun):.3e}  (A, B, C) = ({best.x[0]:.3f}, {best.x[1]:.3f}, {best.x[2]:.4f})")
-for (s, y, om), run in zip(data, RUNS):
-    print(run, " ".join(f"{residual_fraction(s, y, om, s0):.1e}->{residual_fraction(s, y, om, s0, best.x):.1e}"
-                        for s0 in T0S))
+if __name__ == "__main__":
+    runs = simulations()
+    if os.path.exists(CACHE):
+        z = np.load(CACHE, allow_pickle=True)
+        assert list(z["runs"]) == runs, "simulation list changed: delete " + CACHE
+        data = list(zip(z["s"], z["y"], z["chif"]))
+    else:
+        with Pool(16) as pool:
+            data = pool.map(load, runs)
+        os.makedirs(os.path.dirname(CACHE), exist_ok=True)
+        np.savez(CACHE, runs=runs, s=np.array([d[0] for d in data], dtype=object),
+                 y=np.array([d[1] for d in data], dtype=object), chif=[d[2] for d in data])
+    print(f"{len(data)} runs, chi_f {min(d[2] for d in data):.3f} to {max(d[2] for d in data):.3f}")
+
+    with Pool(3) as pool:
+        (best, f_best), (even, _), (odd, _) = pool.map(calibrate, [data, data[0::2], data[1::2]])
+
+    fmt = "({:.4f}, {:.4f}, {:.5f})".format
+    print("strain, geometric mean residual fraction")
+    print(f"{'QNMs only':>32} : {np.exp(cost(None, data)):.3e}")
+    for name, (base, c) in REFERENCES.items():
+        print(f"{name:>32} : {np.exp(cost(c, data, base)):.3e}  {fmt(*c)}")
+    print(f"{'GDW (light ring), calibrated':>32} : {np.exp(f_best):.3e}  (alpha, beta, gamma) = {fmt(*best)}")
+    print(f"{'even half':>32} : {fmt(*even)}")
+    print(f"{'odd half':>32} : {fmt(*odd)}")
+
+    per_run = {run: {"chif": float(c), "qnm": [residual_fraction(s, y, c, s0) for s0 in T0S],
+                     "gdw": [residual_fraction(s, y, c, s0, best) for s0 in T0S]}
+               for run, (s, y, c) in zip(runs, data)}  # fmt: skip
+    worse = [r for r, v in per_run.items() if np.mean(np.log(v["gdw"])) > np.mean(np.log(v["qnm"])) - np.log(2)]
+    print(f"runs where the GDW improves the residual by less than a factor 2: {len(worse)} {worse[:10]}")
+    with open(os.path.join(HERE, "results", "1_calibration.json"), "w") as f:
+        json.dump({"alpha_beta_gamma": best, "even": even, "odd": odd, "t0": T0S, "T": T, "qnms": QNMS,
+                   "per_run": per_run}, f, indent=1)  # fmt: skip

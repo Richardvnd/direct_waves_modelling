@@ -1,9 +1,5 @@
-"""Filtered (2,2) frequency tracks in the complex plane, as direct_waves_LR/4_freq_evolution.py ("raw" panel), but
-extended back before the filtered-amplitude peak (dot). The filtered amplitude dips 12-17 M_f before its peak, and
-i zdot / z is not a frequency near the dip, so each track starts once the amplitude has recovered to AMP_START of the
-peak after the last dip (7.8-10.2 M_f before the peak, 10-90%), capped at T_BEFORE. Uses that repo's cached filtering (news,
-QNMs with l <= 6, n <= 2 removed; Sun et al. arXiv:2608.23209); precessing runs left out as there.
-"""
+"""Filtered (2,2) frequency tracks in the complex plane, extended back before the filtered-amplitude peak, from
+direct_waves_LR's cached filtering of the news (precessing runs left out)."""
 
 import matplotlib.pyplot as plt
 import numpy as np

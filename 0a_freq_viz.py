@@ -1,6 +1,5 @@
-"""The (2,2) QNMs, light-ring direct wave (LRDW) and Gaussian direct wave (GDW) in the complex M_f omega plane, against
-remnant spin. The GDW's instantaneous frequency w_p - i C s drifts with time s from the peak, so it fills an area.
-"""
+"""The (2,2) QNMs, LRDW and GDW in the complex M_f omega plane against remnant spin; the GDW's frequency drifts with time
+from the peak, so it fills an area."""
 
 import bayrnr
 import matplotlib.pyplot as plt
@@ -10,26 +9,26 @@ from core import lrdw
 
 CHI = np.linspace(0, 0.99, 400)
 CHI_MARK = 0.7
-S = np.linspace(0, 40, 200)                # M_f after the peak
-A, B, C = bayrnr.core.GDW["GDWnews"]
+S = np.linspace(-20, 20, 201)              # M_f relative to the peak
+ALPHA, BETA, GAMMA = bayrnr.core.GDW
 
 
 def gdw(chi, s=0.0):
-    """Instantaneous M_f omega of the GDW at s: A Re w_220 - i (B gamma_220 + C s)."""
-    w = bayrnr.kerr.omega(2, 2, 0, 1, chi)
-    return A * w.real + 1j * (B * w.imag - C * s)
+    """Instantaneous M_f omega of the GDW at s: alpha m Omega_LR - i (beta lambda + gamma s)."""
+    w = bayrnr.kerr.omega_light_ring(2, chi)
+    return ALPHA * w.real + 1j * (BETA * w.imag - GAMMA * s)
 
 
 plt.style.use("stylesheet.mplstyle")
 fig, ax = plt.subplots(figsize=(4.5, 3.6))
 
-# GDW area: each spin gives a vertical segment from w_p (s = 0) downwards; colour = s
+# GDW area: each spin gives a vertical segment through w_p (s = 0), above it before the peak and below after; colour = s
 X, Sg = np.meshgrid(CHI, S)
 W = gdw(X, Sg)
-# viridis faded towards white (rather than alpha, which leaves seams and a washed-out colourbar)
-pale = plt.matplotlib.colors.ListedColormap(0.55 * plt.cm.viridis(np.linspace(0, 1, 256)) + 0.45)
-mesh = ax.pcolormesh(W.real, W.imag, Sg, cmap=pale, shading="gouraud", rasterized=True)
-ax.plot(gdw(CHI).real, gdw(CHI).imag, color=plt.cm.viridis(0.0), lw=1.2, label=r"GDW at peak ($s = 0$)")
+# diverging map centred on the peak, faded towards white (rather than alpha, which leaves seams)
+pale = plt.matplotlib.colors.ListedColormap(0.7 * plt.cm.BrBG(np.linspace(0, 1, 256)) + 0.3)
+mesh = ax.pcolormesh(W.real, W.imag, Sg, cmap=pale, vmin=-20, vmax=20, shading="gouraud", rasterized=True)
+ax.plot(gdw(CHI).real, gdw(CHI).imag, color="0.4", lw=1.2, label=r"GDW at peak ($s = 0$)")
 fig.colorbar(mesh, ax=ax, label=r"GDW: $s = (t - t_\mathrm{peak})/M_f$", pad=0.02)
 
 # QNM overtones and LRDW: lines against spin

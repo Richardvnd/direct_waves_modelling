@@ -7,10 +7,11 @@ the LVK's PSDs. DEPARTURE FROM LVK: the analysis window is 0.2 s, not the LVK's 
 median IMR detector-frame remnant mass. Each fit's samples are cached in results/<event>_start_scan/; delete a file
 to rerun that fit.
 
-Usage (from anywhere):  python gw150914/start_time_scan.py [GW150914 | GW250114] [A,B,C]
+Usage (from anywhere):  python gw150914/start_time_scan.py [GW150914 | GW250114] [alpha,beta,gamma]
 
-The optional A,B,C overrides the GDW constants in ringdown/qnms.py for this run (e.g. 0.891,1.627,0.0071 for
-GDWstrain); the plots then get a _gdw<A>_<B>_<C> suffix.
+The GDW is the light-ring direct wave with a Gaussian envelope (ringdown/qnms.py). The optional alpha,beta,gamma
+overrides its constants for this run (default: those calibrated on the strain by 1_calibration.py); the plots then get
+a _gdw<alpha>_<beta>_<gamma> suffix.
 """
 
 import os

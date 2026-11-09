@@ -1,16 +1,5 @@
-"""Cache 32 s of H1/L1 GWOSC strain around each event as ringdown.Data HDF files (`<event>/data/<EVENT>/<ifo>_data.h5`).
-
-Read back with `rd.Data.read(path, kind='hdf')` (as in gw150914/example_GW150914.ipynb).
-
-- GW150914: downloaded from GWOSC with gwpy (4 kHz, the GWOSC default; the notebook's ds = 2 gives 2 kHz),
-  plus the GWTC-2.1 IMR posterior (zenodo.org/records/6513631) in gw150914/data/GW150914/imr/.
-- GW250114: cut from the 16 kHz GWOSC files already in gw250114/gwosc/ (from
-  https://gwosc.org/eventapi/json/O4_Discovery_Papers/GW250114_082203/v1/); if they are missing they are downloaded.
-  This is the plain GWOSC strain. The LVK analysis frames are it advanced by half a 16 kHz sample
-  (see archive/gw250114/gwosc_data.py), which matters only for matching their segments to 1e-4.
-
-Usage: python fetch_data.py [GW150914] [GW250114]     (default: both; existing files are kept, --force rewrites)
-"""
+"""Cache 32 s of H1/L1 GWOSC strain around GW150914 and GW250114 as ringdown.Data HDF files, plus the GW150914 IMR
+posterior. Usage: python fetch_data.py [GW150914] [GW250114] [--force]."""
 
 import os
 import sys

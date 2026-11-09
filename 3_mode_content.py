@@ -1,7 +1,5 @@
-"""Fig. 1 of arXiv:2510.13954 (QNM content of CCE:0010 against start time) with BayRNR, with the horizon
-(original DW), light-ring (LRDW) and Gaussian (GDWnews) direct waves added to the (2,2) candidates. Settings as bgp_qnm_content/0_get_qnm_model_fast.py.
-Pass --prune to prune the selected models (figures get a _prune suffix).
-"""
+"""Fig. 1 of arXiv:2510.13954 (QNM content of CCE:0010 against start time) on the strain, with the horizon, light-ring and
+Gaussian direct waves among the (2,2) candidates. Pass --prune to prune the selected models."""
 
 import sys
 from multiprocessing import Pool
@@ -22,15 +20,15 @@ NONLINEAR = [(2, 2, 0, 1, 2, 2, 0, 1), (2, 2, 0, 1, 3, 3, 0, 1), (3, 3, 0, 1, 3,
              (2, 2, 0, 1) * 3]
 
 
-wf = load_cce("0010")
-K = bayrnr.GPNoise.pretrained("0010", kind="news")
+wf = load_cce("0010", "strain")
+K = bayrnr.GPNoise.pretrained("0010", kind="strain")
 
 w_lr = lrdw(wf.chif) / wf.Mf     # custom frequencies are in data units
 w_h = horizon(wf.chif) / wf.Mf
 INITIAL = [(*lm, 0, 1) for lm in SPH]
 CANDIDATES = ([(*lm, n, 1) for lm in SPH for n in range(1, N_MAX + 1)]
               + [(*lm, n, -1) for lm in SPH for n in range(N_MAX + 1)]
-              + SPH + NONLINEAR + [(2, 2, w_h.real, w_h.imag), (2, 2, w_lr.real, w_lr.imag), (2, 2, "GDWnews")])
+              + SPH + NONLINEAR + [(2, 2, w_h.real, w_h.imag), (2, 2, w_lr.real, w_lr.imag), (2, 2, "GDW")])
 
 
 def select(t0):

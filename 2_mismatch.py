@@ -1,6 +1,5 @@
-"""Mismatch against start time for SXS:BBH:0305 (2,2) news at the true remnant: overtones alone, plus the light-ring
-direct wave (LRDW), and plus the Gaussian direct wave (GDWnews). Least squares (white noise), T = 100 M_f.
-"""
+"""Mismatch against start time for the SXS:BBH:0305 (2,2) strain at the true remnant: overtones alone, plus the LRDW, and
+plus the GDW."""
 
 import bayrnr
 import matplotlib.pyplot as plt
@@ -14,10 +13,10 @@ T = 100.0                           # M_f
 NS = range(0, 8)                    # overtones n <= N
 
 
-wf = bayrnr.load_sxs(SIM, kind="news", download=False)
+wf = bayrnr.load_sxs(SIM, kind="strain", download=False)
 Mf, chif = wf.Mf, wf.chif
 w_lr = lrdw(chif) / Mf     # custom frequencies are in data units
-EXTRAS = {"QNMs": [], "+ LRDW": [(2, 2, w_lr.real, w_lr.imag)], "+ GDW": [(2, 2, "GDWnews")]}
+EXTRAS = {"QNMs": [], "+ LRDW": [(2, 2, w_lr.real, w_lr.imag)], "+ GDW": [(2, 2, "GDW")]}
 STYLES = {"QNMs": "-", "+ LRDW": "--", "+ GDW": ":"}
 
 plt.style.use("stylesheet.mplstyle")
@@ -38,6 +37,6 @@ for name, ls in STYLES.items():
 fig.colorbar(plt.cm.ScalarMappable(norm, cmap), ax=ax, ticks=levels, label="free parameters")
 ax.set_xlabel(r"$(t_0 - t_\mathrm{peak})/M_f$")
 ax.set_ylabel(r"$\mathcal{M}$")
-ax.set_title(rf"{SIM}, news, $n \le {max(NS)}$")
+ax.set_title(rf"{SIM}, strain, $n \le {max(NS)}$")
 ax.legend(frameon=False, loc="lower left")
 fig.savefig("figs/2_mismatch.png", dpi=300, bbox_inches="tight")

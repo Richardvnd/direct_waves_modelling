@@ -1,7 +1,5 @@
-"""Fixed-content fits of CCE:0010 (2,2) news against start time: overtones (left), + LRDW (middle) and + GDWnews
-(right) models; see MODELS.
-Same noise model and T as 3_mode_content.py; amplitudes referred to the peak (t = 0), median and 90% band.
-"""
+"""Fixed-content fits of the CCE:0010 (2,2) strain against start time (overtones, + LRDW, + GDW), with amplitudes referred
+to the peak."""
 
 import bayrnr
 import matplotlib.pyplot as plt
@@ -12,13 +10,13 @@ from core import load_cce, lrdw
 T0S = np.arange(-20.0, 60.1, 1.0)
 T = 100.0
 
-wf = load_cce("0010")
+wf = load_cce("0010", "strain")
 w_lr = lrdw(wf.chif) / wf.Mf     # custom frequencies are in data units
-LR, GDW, Q0, Q1 = (2, 2, w_lr.real, w_lr.imag), (2, 2, "GDWnews"), (2, 2, 0, 1), (2, 2, 1, 1)
+LR, GDW, Q0, Q1 = (2, 2, w_lr.real, w_lr.imag), (2, 2, "GDW"), (2, 2, 0, 1), (2, 2, 1, 1)
 MODELS = {"(220) + (221)": [Q0, Q1], "(220) + LRDW": [Q0, LR], "(220) + GDW": [Q0, GDW],          # row-major 2 x 3
           "(220) + (221) + (222)": [Q0, Q1, (2, 2, 2, 1)], "(220) + (221) + LRDW": [Q0, Q1, LR],
           "(220) + (221) + GDW": [Q0, Q1, GDW]}
-K = bayrnr.GPNoise.pretrained("0010", kind="news")
+K = bayrnr.GPNoise.pretrained("0010", kind="strain")
 
 fig, axs = plt.subplots(2, 3, figsize=(15, 7), sharey=True, layout="constrained")
 for ax, (name, modes) in zip(axs.flat, MODELS.items()):

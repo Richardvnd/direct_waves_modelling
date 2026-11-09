@@ -1,7 +1,5 @@
-"""The light-ring and Gaussian direct-wave (GDW) models, as waveforms normalised to 1 at the (2,2) strain peak.
-
-Time s is measured from the peak in units of M_f, and frequencies are M_f omega.
-"""
+"""The light-ring (LRDW) and Gaussian (GDW) direct waves as waveforms normalised to 1 at the (2,2) strain peak, against
+s = (t - t_peak) / M_f."""
 
 import bayrnr
 import matplotlib.pyplot as plt
@@ -16,10 +14,11 @@ s = np.linspace(-40, 40, 1000)
 # Light ring (arXiv:2610.25176): a constant frequency, so h = exp(-i w s).
 h_lr = np.exp(-1j * lrdw(CHIF) * s)
 
-# Gaussian direct wave, GDW (archive/dw_term.py): w(s) = w_p - i C s, so h = exp(-i int_0^s w) = exp(-i w_p s - C s^2 / 2).
-w220 = bayrnr.kerr.omega(2, 2, 0, 1, CHIF)
-w_p, C = 0.91 * w220.real + 1.19j * w220.imag, 0.008
-h_gdw = np.exp(-1j * w_p * s - 0.5 * C * s**2)
+# Gaussian direct wave, GDW (1_calibration.py): w(s) = w_p - i gamma s, with w_p = alpha m Omega_LR - i beta lambda,
+# so h = exp(-i int_0^s w) = exp(-i w_p s - gamma s^2 / 2).
+w_p, _ = bayrnr.core.gdw_frequency(bayrnr.parse_mode((2, 2, "GDW")), CHIF, 1.0)
+gamma = bayrnr.core.GDW[2]
+h_gdw = np.exp(-1j * w_p * s - 0.5 * gamma * s**2)
 
 plt.style.use("stylesheet.mplstyle")
 fig, (ax_re, ax_abs) = plt.subplots(2, 1, sharex=True, figsize=(3.4, 3.4))
