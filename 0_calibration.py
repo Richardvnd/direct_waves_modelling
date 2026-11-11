@@ -19,10 +19,11 @@ from core import load_cce
 HERE = os.path.dirname(os.path.abspath(__file__))
 SIM_FILE = os.path.join(os.path.dirname(HERE), "direct_waves_LR", "simulations.py")
 CACHE = os.path.join(HERE, "results", "1_calibration_data.npz")
-T0S = [-5.0, 0.0, 5.0]   # window starts, M_f from the strain peak
+T0S = [-15.0, -10.0, -5.0, 0.0]   # window starts, M_f from the strain peak (up to the peak: the PP and (2,2,1) are degenerate after it)
+S_RANGE = (-20.0, 35.0)   # s cached per run, wide enough for other window sets
 T = 15.0                 # window length, M_f
 QNMS = [(2, 2, 0, 1), (2, 2, 1, 1), (2, 2, 0, -1), (2, 2, 1, -1), (3, 2, 0, 1)]   # (l, m, n, p); p = -1 is the mirror
-START = (0.7283, 0.6842, 0.0071)   # paper LRDW (alpha, beta) and the previous GDWstrain gamma
+START = (0.8541, 0.7457, 0.00697)   # the earlier calibration (t0 = -5, 0, 5); now (0.8584, 0.7328, 0.00778)
 REFERENCES = {   # (base, constants) for comparison
     "LRDW (paper, gamma = 0)": ("LR", (0.7283, 0.6842, 0.0)),
     "previous GDWstrain (220-based)": ("220", (0.891, 1.627, 0.0071)),
@@ -40,7 +41,7 @@ def load(run):
     """s = t / M_f from the strain peak, the (2,2) strain and chi_f, cut to the calibration windows."""
     wf = load_cce(run.split(":")[-1], "strain") if "ExtCCE" in run else bayrnr.load_sxs(run, kind="strain", download=False)
     s = wf.times / wf.Mf
-    keep = (s >= min(T0S)) & (s < max(T0S) + T)
+    keep = (s >= S_RANGE[0]) & (s < S_RANGE[1])
     return s[keep], np.asarray(wf[(2, 2)])[keep], wf.chif
 
 
@@ -61,12 +62,13 @@ def residual_fraction(s, y, chif, s0, gdw=None, base="LR"):
     return np.sum(np.abs(y - X @ amps) ** 2) / np.sum(np.abs(y) ** 2)
 
 
-def cost(gdw, data, base="LR"):
-    return np.mean([np.log(residual_fraction(s, y, c, s0, gdw, base)) for s, y, c in data for s0 in T0S])
+def cost(gdw, data, base="LR", t0s=T0S):
+    return np.mean([np.log(residual_fraction(s, y, c, s0, gdw, base)) for s, y, c in data for s0 in t0s])
 
 
-def calibrate(data):
-    res = minimize(cost, START, args=(data,), method="Nelder-Mead", options=dict(xatol=1e-5, fatol=1e-12))
+def calibrate(data, t0s=T0S):
+    res = minimize(cost, START, args=(data, "LR", t0s), method="Nelder-Mead",
+                   options=dict(xatol=1e-5, fatol=1e-12, maxiter=4000))
     return tuple(float(v) for v in res.x), float(res.fun)
 
 
@@ -75,6 +77,8 @@ if __name__ == "__main__":
     if os.path.exists(CACHE):
         z = np.load(CACHE, allow_pickle=True)
         assert list(z["runs"]) == runs, "simulation list changed: delete " + CACHE
+        assert min(s[0] for s in z["s"]) <= S_RANGE[0] + 0.5 and max(s[-1] for s in z["s"]) >= S_RANGE[1] - 0.5, \
+            "cached s range too short: delete " + CACHE
         data = list(zip(z["s"], z["y"], z["chif"]))
     else:
         with Pool(16) as pool:
@@ -104,3 +108,16 @@ if __name__ == "__main__":
     with open(os.path.join(HERE, "results", "1_calibration.json"), "w") as f:
         json.dump({"alpha_beta_gamma": best, "even": even, "odd": odd, "t0": T0S, "T": T, "qnms": QNMS,
                    "per_run": per_run}, f, indent=1)  # fmt: skip
+
+    # (alpha, beta, gamma) for every run on each window alone and on all windows together, for uncertainty estimates
+    jobs = [([d], [t0]) for d in data for t0 in T0S] + [([d], T0S) for d in data]
+    with Pool(16) as pool:
+        fits = pool.starmap(calibrate, jobs)
+    params = np.array([f[0] for f in fits])
+    costs = np.exp([f[1] for f in fits])
+    n, k = len(data), len(T0S)
+    np.savez(os.path.join(HERE, "results", "1_calibration_fits.npz"), runs=runs, chif=[d[2] for d in data], t0=T0S,
+             T=T, per_window=params[:n * k].reshape(n, k, 3), per_window_residual=costs[:n * k].reshape(n, k),
+             per_run=params[n * k:], per_run_residual=costs[n * k:], global_fit=best)
+    print("per-window medians (alpha, beta, gamma):",
+          {t0: tuple(np.round(np.median(params[:n * k].reshape(n, k, 3)[:, i], axis=0), 5)) for i, t0 in enumerate(T0S)})

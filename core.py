@@ -41,3 +41,40 @@ def load_cce(number, kind="news"):
     t = np.asarray(d["times"]) - h["times"][np.argmax(np.abs(h[(2, 2)]))]
     return bayrnr.Waveform(t, {lm: np.asarray(v) for lm, v in d.items() if lm != "times"}, Mf=meta["M_f"],
                            chif=np.linalg.norm(meta["chi_f"]), kind=kind)
+
+
+def abs_real(h, depth=0.03):
+    """|Re h| for a log-scale plot, with the dips at the zero crossings of Re h cut off at `depth` times the envelope
+    |h| (so each dip is at most a factor 1 / depth deep instead of going to zero)."""
+    h = np.asarray(h)
+    return np.maximum(np.abs(h.real), depth * np.abs(h))
+
+
+def pp0(chif, m=2):
+    """M_f omega^(0)_PP, the zeroth-order (s = 0) term of the prompt part (PP; "GDW" in BayRNR): alpha m Omega_LR - i beta
+    lambda with the calibrated (alpha, beta) of bayrnr.core.GDW. On its own it is the damped sinusoid PP^(0)."""
+    alpha, beta, _ = bayrnr.core.GDW
+    lr = light_ring(chif, m)
+    return alpha * lr.real + 1j * beta * lr.imag
+
+
+def rational_filter(t, y, omegas, t_taper=50.0, pad_factor=2, compensate=True):
+    """Complex `y` (uniform `t`) with every mode in `omegas` removed by the rational filter (Ma et al.
+    arXiv:2207.10870); copied from direct_waves_LR/core.py. The start is tapered over `t_taper`; `compensate` undoes the
+    filter's group delay and phase."""
+    y = np.asarray(y, dtype=complex).copy()
+    taper = t < t[0] + t_taper
+    if taper.any():
+        y[taper] *= (np.cos(np.pi * np.arange(taper.sum())[::-1] / taper.sum()) + 1) / 2
+    n = len(t)
+    y = np.concatenate([y, np.zeros(n * (pad_factor - 1), dtype=complex)])
+    freqs = 2 * np.pi * np.fft.fftfreq(len(y), d=t[1] - t[0])
+    spectrum = np.fft.fft(y)
+    phase_shift = time_shift = 0.0
+    for omega in omegas:
+        spectrum *= (freqs + omega) / (freqs + np.conj(omega))
+        phase_shift += np.angle(omega / np.conj(omega))
+        time_shift += np.abs(2 * np.imag(omega) / np.conj(omega) ** 2)
+    if compensate:
+        spectrum *= np.exp(-1j * freqs * time_shift - 1j * phase_shift)
+    return np.fft.ifft(spectrum)[:n]
