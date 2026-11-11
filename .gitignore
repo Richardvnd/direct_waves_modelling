@@ -25,3 +25,5 @@ archive/gw250114/lvk_release/
 gw250114/data/
 gw250114/gwosc/
 archive/gw150914/data/
+# local notes
+notes_pp_*.md
