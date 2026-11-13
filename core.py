@@ -31,10 +31,10 @@ def horizon(chif, m=2):
     return m * chif / (2 * r_plus) - 1j * np.sqrt(1 - chif**2) / (2 * r_plus)
 
 
-def load_cce(number, kind="news"):
+def load_cce(number, kind="news", lev=5):
     """bayrnr.Waveform of SXS:BBH_ExtCCE:`number` (e.g. "0010"): superrest frame, Lev5 R2, t = 0 at the (2,2) strain
-    peak, the frame and resolution BayRNR's pretrained GP noise models assume."""
-    stem = f"{CCE}/SXS:BBH_ExtCCE_superrest:{number}/SXS:BBH_ExtCCE_superrest:{number}_Lev5_R2"
+    peak, the frame and resolution BayRNR's pretrained GP noise models assume (`lev` = 4 for the next resolution down)."""
+    stem = f"{CCE}/SXS:BBH_ExtCCE_superrest:{number}/SXS:BBH_ExtCCE_superrest:{number}_Lev{lev}_R2"
     h = pickle.load(open(f"{stem}_h.pickle", "rb"))
     d = h if kind == "strain" else pickle.load(open(f"{stem}_{kind}.pickle", "rb"))
     meta = json.load(open(f"{stem}_metadata.json"))
@@ -78,3 +78,25 @@ def rational_filter(t, y, omegas, t_taper=50.0, pad_factor=2, compensate=True):
     if compensate:
         spectrum *= np.exp(-1j * freqs * time_shift - 1j * phase_shift)
     return np.fft.ifft(spectrum)[:n]
+
+
+def aligned_lower(main, lower, mode=(2, 2), window=(-90.0, -40.0)):
+    """`lower`'s `mode` on `main`'s times, shifted in time and rotated by a constant phase to best match `main` (least
+    squares) over `window` (t / M_f from the strain peak; the stored superrest data start at about -95 M_f). Returns
+    (h_lower, dt, phi). Used for the Lev5 - Lev4 numerical error: a constant time and phase offset between resolutions is
+    not an error for fits with free complex amplitudes."""
+    from scipy.optimize import minimize_scalar
+
+    t, a = main.times, np.asarray(main[mode])
+    tl, yl = lower.times, np.asarray(lower[mode])
+    shifted = lambda dt: np.interp(t, tl + dt, yl.real) + 1j * np.interp(t, tl + dt, yl.imag)
+    w = (t >= window[0] * main.Mf) & (t <= window[1] * main.Mf)
+
+    def misfit(dt):
+        b = shifted(dt)[w]
+        phi = np.angle(np.vdot(b, a[w]))
+        return np.sum(np.abs(a[w] - np.exp(1j * phi) * b) ** 2), phi
+
+    dt = minimize_scalar(lambda x: misfit(x)[0], bounds=(-1.0, 1.0), method="bounded", options=dict(xatol=1e-7)).x
+    phi = misfit(dt)[1]
+    return np.exp(1j * phi) * shifted(dt), float(dt), float(phi)
