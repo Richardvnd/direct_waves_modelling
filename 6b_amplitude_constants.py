@@ -1,8 +1,8 @@
-"""Fig. 6 with the PP constants varied: |C_220| refitted with NSAMP draws of (alpha, beta, gamma) from a Gaussian
+"""Fig. 6 with the DW constants varied: |C_220| refitted with NSAMP draws of (alpha, beta, gamma) from a Gaussian
 mixture fitted to the spin-weighted per-run calibrations (band: 16-84%), against the run's own calibration (line).
 Cached in results/6b_amplitude_constants{TAG}.npz (--refit to redo)."""
 
-from core import KIND, NOISE, SIM, TAG, load_cce, pp0   # first: one thread per worker
+from core import KIND, NOISE, SIM, TAG, dw0, load_cce   # first: one thread per worker
 
 import os
 import sys
@@ -37,10 +37,10 @@ def run(job):
     kind, consts = job
     if kind == "q2":
         return c220(BASE + [(2, 2, 2, 1)])
-    bayrnr.core.GDW = tuple(consts)    # read by pp0 and by BayRNR when the GDW terms are built
-    if kind == "pp1":
+    bayrnr.core.GDW = tuple(consts)    # read by dw0 and by BayRNR when the GDW terms are built
+    if kind == "dw1":
         return c220(BASE + [(2, 2, "GDW")])
-    w = pp0(wf.chif) / wf.Mf
+    w = dw0(wf.chif) / wf.Mf
     return c220(BASE + [(2, 2, w.real, w.imag)])
 
 
@@ -60,15 +60,15 @@ if __name__ == "__main__":
     z = np.load(f"results/0_calibration_fits_{KIND}.npz")
     own = [k for k, r in enumerate(map(str, z["runs"])) if "CCE" in r and r.endswith(SIM)][0]
     if os.path.exists(CACHE) and "--refit" not in sys.argv:
-        c1, c0, own1, own0, q2 = (np.load(CACHE)[k] for k in ("pp1", "pp0", "own1", "own0", "q2"))
+        c1, c0, own1, own0, q2 = (np.load(CACHE)[k] for k in ("dw1", "dw0", "own1", "own0", "q2"))
     else:
         S = gmm_samples(z["per_run"], z["weights"])
-        jobs = ([("pp1", c) for c in S] + [("pp0", c) for c in S]
-                + [("pp1", z["per_run"][own]), ("pp0", z["per_run"][own]), ("q2", None)])
+        jobs = ([("dw1", c) for c in S] + [("dw0", c) for c in S]
+                + [("dw1", z["per_run"][own]), ("dw0", z["per_run"][own]), ("q2", None)])
         with Pool(8) as pool:
             out = pool.map(run, jobs, chunksize=1)
         c1, c0, (own1, own0, q2) = np.array(out[:NSAMP]), np.array(out[NSAMP:2 * NSAMP]), out[-3:]
-        np.savez(CACHE, pp1=c1, pp0=c0, own1=own1, own0=own0, q2=q2, samples=S, t0=T0S)
+        np.savez(CACHE, dw1=c1, dw0=c0, own1=own1, own0=own0, q2=q2, samples=S, t0=T0S)
 
     config = PlotConfig()
     config.apply_style()

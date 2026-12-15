@@ -1,4 +1,4 @@
-"""Corner plots of the per-run, per-window PP^(1) strain constants (0_calibration.py --per-run), coloured by remnant
+"""Corner plots of the per-run, per-window DW strain constants (0_calibration.py --per-run), coloured by remnant
 spin, as (alpha, beta, gamma) and (alpha, s*, sigma). Lines: the spin-weighted (dotted) and unweighted (dashed) global
 calibrations. Writes figs/3_corner_{abg,ssig}.pdf."""
 

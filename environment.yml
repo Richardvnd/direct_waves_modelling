@@ -1,7 +1,5 @@
-# mainvenv: ringdown (Richardvnd fork, with the GDW as mode n = -2), BayRNR and this repo's scripts/notebooks.
-# Expects the sibling checkouts ../ringdown (https://github.com/Richardvnd/ringdown) and ../BayRNR
-# (https://github.com/Richardvnd/BayRNR); both are installed editable, so edits there take effect without reinstalling.
-#   conda env create -f environment.yml          (run from direct_waves_modelling/)
+# mainvenv: BayRNR and the ringdown fork (with the DW as mode n = -2), pinned to the commits used for the paper.
+#   conda env create -f environment.yml
 #   conda activate mainvenv
 #   python -m ipykernel install --user --name mainvenv --display-name "Python (mainvenv)"
 # Exact versions that were resolved are in requirements-lock.txt.
@@ -13,8 +11,8 @@ dependencies:
   - pip
   - ligo-segments          # gwpy dependency; no arm64 wheel on PyPI, so from conda-forge
   - pip:
-      - -e ../ringdown
-      - -e ../BayRNR[plot]
+      - "ringdown @ git+https://github.com/Richardvnd/ringdown.git@21af622b719657a0042d4bdb1e362003b7adcb5a"
+      - "bayrnr[plot] @ git+https://github.com/Richardvnd/BayRNR.git@c809687c23f8f485f54cb4c06a44a8eb4242376c"
       - matplotlib
       - seaborn
       - pandas

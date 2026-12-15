@@ -13,18 +13,18 @@ import pickle
 import bayrnr
 import numpy as np
 
-CCE = os.environ.get("PP_CCE", "/data/rvnd2-2/CCE_data/superrest_data")   # superrest-frame Ext-CCE data
-# Spin-weighted PP constants (alpha, beta, gamma) from 0_calibration.py; full precision in results/0_calibration.json.
-PP_STRAIN = (0.8545, 0.6480, 0.00877)
-PP_NEWS = (0.8822, 0.6146, 0.00787)
-bayrnr.core.GDW = PP_STRAIN
+CCE = os.environ.get("DW_CCE", "/data/rvnd2-2/CCE_data/superrest_data")   # superrest-frame Ext-CCE data
+# Spin-weighted DW constants (alpha, beta, gamma) from 0_calibration.py; full precision in results/0_calibration.json.
+DW_STRAIN = (0.8545, 0.6480, 0.00877)
+DW_NEWS = (0.8822, 0.6146, 0.00787)
+bayrnr.core.GDW = DW_STRAIN
 
-# Defaults: CCE:0001 strain, pretrained white-noise model. Override with e.g. PP_SIM=0010 PP_NOISE=GP PP_KIND=news.
-SIM = os.environ.get("PP_SIM", "0001")
-NOISE = os.environ.get("PP_NOISE", "WN")       # WN or GP
-KIND = os.environ.get("PP_KIND", "strain")     # strain or news
+# Defaults: CCE:0001 strain, pretrained white-noise model. Override with e.g. DW_SIM=0010 DW_NOISE=GP DW_KIND=news.
+SIM = os.environ.get("DW_SIM", "0001")
+NOISE = os.environ.get("DW_NOISE", "WN")       # WN or GP
+KIND = os.environ.get("DW_KIND", "strain")     # strain or news
 if KIND == "news":
-    bayrnr.core.GDW = PP_NEWS
+    bayrnr.core.GDW = DW_NEWS
 TAG = "".join(f"_{v}" for v, d in ((SIM, "0001"), (NOISE, "WN"), (KIND, "strain")) if v != d)   # figure suffix
 
 
@@ -50,8 +50,8 @@ def abs_real(h, depth=0.03):
     return np.maximum(np.abs(h.real), depth * np.abs(h))
 
 
-def pp0(chif, m=2):
-    """M_f omega^(0)_PP = alpha m Omega_LR - i beta lambda, with (alpha, beta) from bayrnr.core.GDW."""
+def dw0(chif, m=2):
+    """M_f omega of the DW with gamma = 0: alpha m Omega_LR - i beta lambda, (alpha, beta) from bayrnr.core.GDW."""
     alpha, beta, _ = bayrnr.core.GDW
     lr = bayrnr.kerr.omega_light_ring(m, chif)
     return alpha * lr.real + 1j * beta * lr.imag

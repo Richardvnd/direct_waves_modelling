@@ -1,5 +1,6 @@
-"""|C_220| against start time for (2,2,0) + (2,2,1) + (3,2,0) plus (2,2,2), PP^(0) or PP^(1) (median and 90% interval,
-referred to the strain peak). --T10 also fits T = 10 M windows (dashed), to figs/6_amplitude_stability_T10{TAG}.pdf."""
+"""|C_220| against start time for (2,2,0) + (2,2,1) + (3,2,0) plus (2,2,2), DW (gamma = 0) or DW (median and 90%
+interval, referred to the strain peak). --T10 also fits T = 10 M windows (dashed), to
+figs/6_amplitude_stability_T10{TAG}.pdf."""
 
 import sys
 
@@ -7,7 +8,7 @@ import bayrnr
 import matplotlib.pyplot as plt
 import numpy as np
 
-from core import KIND, NOISE, SIM, TAG, load_cce, pp0
+from core import KIND, NOISE, SIM, TAG, dw0, load_cce
 from plot_config import PlotConfig
 
 T0S = np.arange(-20.0, 40.1, 1.0)
@@ -17,7 +18,7 @@ QUANTILES = (0.05, 0.5, 0.95)
 
 wf = load_cce(SIM, KIND)
 K = bayrnr.GPNoise.pretrained(SIM, kind=KIND, kernel=NOISE)
-w0 = pp0(wf.chif) / wf.Mf       # custom frequencies are in data units
+w0 = dw0(wf.chif) / wf.Mf       # custom frequencies are in data units
 Q0 = (2, 2, 0, 1)
 BASE = [(2, 2, 0, 1), (2, 2, 1, 1), (3, 2, 0, 1)]
 MODELS = {r"$+\,(2,2,2)$": BASE + [(2, 2, 2, 1)],

@@ -1,5 +1,5 @@
-"""Calibrate the PP^(1) constants (alpha, beta, gamma) on the (2,2) news and strain of the 114 non-precessing SXS runs
-of arXiv:2610.25176, minimising the spin-weighted mean log residual of QNM + PP^(1) fits over T = 100 M_f windows.
+"""Calibrate the DW constants (alpha, beta, gamma) on the (2,2) news and strain of the 114 non-precessing SXS runs
+of arXiv:2610.25176, minimising the spin-weighted mean log residual of QNM + DW fits over T = 100 M_f windows.
 --per-run also fits each run alone, for 3_corner.py. Writes results/0_calibration.json and 0_calibration_fits_*.npz."""
 
 from core import load_cce   # first: one thread per worker
@@ -68,15 +68,15 @@ def load_all(kind, runs):
 
 
 def residual_fraction(s, y, chif, s0, gdw=None):
-    """|y - fit|^2 / |y|^2 over [s0, s0 + T) for the least-squares fit of QNMS and, unless gdw is None, PP^(1)."""
+    """|y - fit|^2 / |y|^2 over [s0, s0 + T) for the least-squares fit of QNMS and, unless gdw is None, DW."""
     w = (s >= s0) & (s < s0 + T)
     s, y = s[w], y[w]
     X = np.exp(-1j * np.outer(s - s0, [bayrnr.kerr.omega(*q, chif) for q in QNMS]))
     if gdw is not None:
         a, b, g = gdw
         ref = bayrnr.kerr.omega_light_ring(2, chif)
-        pp = np.exp(-1j * (a * ref.real + 1j * b * ref.imag) * (s - s0) - 0.5 * g * (s**2 - s0**2))
-        X = np.column_stack([X, pp])
+        dw = np.exp(-1j * (a * ref.real + 1j * b * ref.imag) * (s - s0) - 0.5 * g * (s**2 - s0**2))
+        X = np.column_stack([X, dw])
     amps = np.linalg.lstsq(X, y, rcond=None)[0]
     return np.sum(np.abs(y - X @ amps) ** 2) / np.sum(np.abs(y) ** 2)
 

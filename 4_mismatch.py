@@ -1,11 +1,11 @@
-"""Mismatch against start time for (2,2,n <= N) + (3,2,0) fits of the (2,2) mode, alone and with PP^(0) or PP^(1).
+"""Mismatch against start time for (2,2,n <= N) + (3,2,0) fits of the (2,2) mode, alone and with DW (gamma = 0) or DW.
 The grey band is the Lev5 - Lev4 numerical error after time and phase alignment (core.aligned_lower)."""
 
 import bayrnr
 import matplotlib.pyplot as plt
 import numpy as np
 
-from core import KIND, SIM, TAG, aligned_lower, load_cce, pp0
+from core import KIND, SIM, TAG, aligned_lower, dw0, load_cce
 from plot_config import PlotConfig
 
 T0S = np.arange(-30.0, 30.1, 1.0)   # t0 - t_peak [M]
@@ -16,7 +16,7 @@ MIX = (3, 2, 0, 1)
 wf = load_cce(SIM, KIND)
 wf4 = load_cce(SIM, KIND, lev=4)
 Mf, chif = wf.Mf, wf.chif
-w0 = pp0(chif) / Mf       # custom frequencies are in data units
+w0 = dw0(chif) / Mf       # custom frequencies are in data units
 EXTRAS = {"QNM only": [], r"+ $\mathrm{DW}\,(\gamma = 0)$": [(2, 2, w0.real, w0.imag)],
           r"+ $\mathrm{DW}$": [(2, 2, "GDW")]}
 STYLES = dict(zip(EXTRAS, ["-", "--", ":"]))
@@ -64,8 +64,8 @@ ax.set_ylim(top=10 ** (lo + (np.log10(under) - lo) / frac))
 ax.yaxis.set_major_locator(plt.matplotlib.ticker.FixedLocator(10.0 ** np.arange(-10, 1, 2)))
 fig.savefig(f"figs/4_mismatch{TAG}.pdf", bbox_inches="tight")
 
-print(f"chi_f = {chif:.4f}, M_f = {Mf:.4f}, PP constants = {bayrnr.core.GDW}")
+print(f"chi_f = {chif:.4f}, M_f = {Mf:.4f}, DW constants = {bayrnr.core.GDW}")
 for t0 in (-20, -10, 0, 10, 20):
     i = int(np.argmin(np.abs(T0S - t0)))
     print(f"t0 = {t0:+3d}: NR error {nr_err[i]:.1e}; N = 7: QNM {curves['QNM only', 7][i]:.1e}, "
-          f"PP1 {curves[list(EXTRAS)[2], 7][i]:.1e}")
+          f"DW {curves[list(EXTRAS)[2], 7][i]:.1e}")

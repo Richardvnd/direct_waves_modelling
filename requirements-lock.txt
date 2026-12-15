@@ -1,6 +1,6 @@
-# pip freeze of mainvenv (2026-11-07, macOS arm64, Python 3.12.16). Editable ringdown/BayRNR lines are
-# replaced by their relative paths. Exact rebuild: create a python=3.12 env with ligo-segments from conda-forge, then
-#   pip install -r requirements-lock.txt   (from direct_waves_modelling/)
+# pip freeze of mainvenv (2026-11-07, macOS arm64, Python 3.12.16). ringdown and BayRNR are pinned
+# to their GitHub commits. Exact rebuild: create a python=3.12 env with ligo-segments from conda-forge, then
+#   pip install -r requirements-lock.txt
 annotated-types==0.8.0
 anyio==4.16.0
 appnope==1.0.0
@@ -179,5 +179,5 @@ websocket-client==1.9.2
 wheel==0.48.0
 xarray==2026.9.0
 xarray-einstats==0.11.0
--e ../ringdown   # 445754a
--e ../BayRNR[plot]   # ec27578
+ringdown @ git+https://github.com/Richardvnd/ringdown.git@21af622b719657a0042d4bdb1e362003b7adcb5a
+bayrnr[plot] @ git+https://github.com/Richardvnd/BayRNR.git@c809687c23f8f485f54cb4c06a44a8eb4242376c

@@ -1,8 +1,8 @@
-"""Greedy selection of QNMs, PP^(0) and PP^(1) in the (2,2) mode against start time (as Fig. 1 of arXiv:2510.13954).
-Top: the mode content; bottom: the first five terms in selection order. Selections are cached in
+"""Greedy selection of QNMs, DW (gamma = 0) and DW in the (2,2) mode against start time (as Fig. 1 of
+arXiv:2510.13954). Top: the mode content; bottom: the first five terms in selection order. Selections are cached in
 results/5_mode_content{TAG}.json (--refit to redo)."""
 
-from core import KIND, NOISE, SIM, TAG, load_cce, pp0   # first: one thread per worker
+from core import KIND, NOISE, SIM, TAG, dw0, load_cce   # first: one thread per worker
 
 import json
 import os
@@ -27,13 +27,13 @@ wf = load_cce(SIM, KIND)
 K = bayrnr.GPNoise.pretrained(SIM, kind=KIND, kernel=NOISE)
 config = PlotConfig()
 
-w0 = pp0(wf.chif) / wf.Mf       # custom frequencies are in data units
+w0 = dw0(wf.chif) / wf.Mf       # custom frequencies are in data units
 INITIAL = [(2, 2, 0, 1)]          # the fundamental mode is always in the model
-PP0, PP1 = (2, 2, w0.real, w0.imag), (2, 2, "GDW")
+DW0, DW1 = (2, 2, w0.real, w0.imag), (2, 2, "GDW")
 QNM_COLOUR = PALETTE[0]          # BayRNR's colour for the l = 2 group
 CANDIDATES = ([(*lm, n, 1) for lm in SPH for n in range(1, N_MAX + 1)]
               + [(*lm, n, -1) for lm in SPH for n in range(N_MAX + 1)]
-              + SPH + [PP0, PP1] + [(3, 2, 0, 1), (3, 2, 0, -1)])
+              + SPH + [DW0, DW1] + [(3, 2, 0, 1), (3, 2, 0, -1)])
 
 
 def select(t0):
@@ -91,19 +91,19 @@ def plot(ax, t0, rows, presence, mirror, p_values):
 
 
 def content_rows(sel):
-    """(rows, presence, mirror, p): prograde overtones selected at any t0, then PP^(0) and PP^(1); (3,2,0) is not
+    """(rows, presence, mirror, p): prograde overtones selected at any t0, then DW (gamma = 0) and DW; (3,2,0) is not
     shown. `mirror` marks where the mirror overtone is also selected."""
     labels = [[tuple(l) for l in ls] for ls, _ in sel]
     p = np.array([q for _, q in sel])
     has = lambda pred: np.array([any(pred(l) for l in ls) for ls in labels])
-    is_pp0 = lambda l: len(l) == 4 and isinstance(l[2], float)
+    is_dw0 = lambda l: len(l) == 4 and isinstance(l[2], float)
     rows, presence, mirror = [], [], []
     for n in range(N_MAX + 1):
         if n == 0 or has(lambda l, n=n: l == (2, 2, n, 1)).any():
             rows.append(f"$n = {n}$")
             presence.append(has(lambda l, n=n: l == (2, 2, n, 1)))
             mirror.append(has(lambda l, n=n: l == (2, 2, n, -1)))
-    for name, pred in ((r"$\mathrm{DW}\,(\gamma = 0)$", is_pp0), (r"$\mathrm{DW}$", lambda l: "GDW" in l)):
+    for name, pred in ((r"$\mathrm{DW}\,(\gamma = 0)$", is_dw0), (r"$\mathrm{DW}$", lambda l: "GDW" in l)):
         if has(pred).any():
             rows.append(name)
             presence.append(has(pred))
@@ -112,14 +112,14 @@ def content_rows(sel):
 
 
 def key(label):
-    """Tile key of a selected term: ('qnm', n, p), ('pp', 0 or 1), ('320', p) or ('const',)."""
+    """Tile key of a selected term: ('qnm', n, p), ('dw', 0 or 1), ('320', p) or ('const',)."""
     label = tuple(label)
     if "GDW" in map(str, label):
-        return ("pp", 1)
+        return ("dw", 1)
     if len(label) == 2:
         return ("const",)
     if isinstance(label[2], float):
-        return ("pp", 0)
+        return ("dw", 0)
     l, m, n, p = label
     return ("320", p) if l == 3 else ("qnm", n, p)
 
@@ -129,7 +129,7 @@ def style(k):
     if k[0] == "qnm":
         _, n, p = k
         return QNM_COLOUR, max(1 - 0.12 * n, 0.15), p == -1, rf"$(2,2,{n})$" if p == 1 else None
-    if k[0] == "pp":
+    if k[0] == "dw":
         return ((config.color_dw, 1.0, False, r"$\mathrm{DW}$") if k[1] == 1 else
                 (config.color_lr, 1.0, False, r"$\mathrm{DW}\,(\gamma = 0)$"))
     if k[0] == "320":

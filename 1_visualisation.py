@@ -1,4 +1,4 @@
-"""Fig. 1: the DW and the QNMs in the (2,2) mode from one fit of (2,2,0) + (2,2,1) + (3,2,0) + PP^(1) at t0 = T0, each
+"""Fig. 1: the DW and the QNMs in the (2,2) mode from one fit of (2,2,0) + (2,2,1) + (3,2,0) + DW at t0 = T0, each
 term extended back from the fit window as |Re| (dotted before T_SOLID)."""
 
 import bayrnr
