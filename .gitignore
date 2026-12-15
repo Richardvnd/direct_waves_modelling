@@ -1,29 +1,10 @@
 /results/
 logs/
+data/
 __pycache__/
 *.npy
 *.npz
-# GW250114 rerun: keep the posterior samples (a day of compute), not the clone, the LVK data or logs
-!archive/gw250114/results/**/*.npz
-archive/gw250114/ringdown/
-archive/gw250114/lvk_release
-archive/gw250114/gwosc/
-# fast-grid outputs (cheap to regenerate, ~1.7 GB); keep the cached NR waveform (sxs.load needs the network)
-archive/gw250114/results/deviation/
-archive/gw250114/results/freefreq/
-archive/gw250114/results/grid/
-archive/gw250114/results/grid_amplitudes/
-archive/gw250114/results/lvk221/
-archive/gw250114/results/injections/*
-!archive/gw250114/results/injections/nr_0305.npz
-# rebuild: old work's results (1.5 GB of pickles) and GWOSC data (re-downloadable) stay local
-archive/results/
-gw150914/data/
-archive/gw250114/data/
-archive/gw250114/gwosc/
-archive/gw250114/lvk_release/
-gw250114/data/
-gw250114/gwosc/
-archive/gw150914/data/
+# earlier work, kept locally
+archive/
 # local notes
 notes_pp_*.md

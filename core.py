@@ -1,4 +1,11 @@
-"""Code shared between the numbered scripts."""
+"""Settings and helpers shared by the numbered scripts. Imported before numpy, it limits each process to one BLAS / XLA
+thread: the fits are small, and parallel workers otherwise oversubscribe the cores."""
+
+import os
+
+for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ.setdefault(_v, "1")
+os.environ.setdefault("XLA_FLAGS", "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1")
 
 import json
 import pickle
@@ -6,34 +13,28 @@ import pickle
 import bayrnr
 import numpy as np
 
-CCE = "/data/rvnd2-2/CCE_data/superrest_data"
+CCE = os.environ.get("PP_CCE", "/data/rvnd2-2/CCE_data/superrest_data")   # superrest-frame Ext-CCE data
+# Spin-weighted PP constants (alpha, beta, gamma) from 0_calibration.py; full precision in results/0_calibration.json.
+PP_STRAIN = (0.8545, 0.6480, 0.00877)
+PP_NEWS = (0.8822, 0.6146, 0.00787)
+bayrnr.core.GDW = PP_STRAIN
 
-
-def light_ring(chif, m=2):
-    """m Omega_LR - i lambda of the prograde equatorial photon orbit (copied from direct_waves_LR/core.py)."""
-    r_ph = 2 * (1 + np.cos((2 / 3) * np.arccos(-chif)))
-    b_ph = (-2 * chif + r_ph * np.sqrt(chif**2 + r_ph**2 - 2 * r_ph)) / (r_ph - 2)
-    delta = r_ph**2 - 2 * r_ph + chif**2
-    rpp = 2 * chif**2 - 2 * b_ph**2 + 12 * r_ph**2
-    dtdsigma = (chif**2 * r_ph + 2 * chif**2 - 2 * chif * b_ph + r_ph**3) / (r_ph * delta)
-    return m / (r_ph**1.5 + chif) - 1j * np.sqrt(rpp / (2 * r_ph**4)) / dtdsigma
-
-
-def lrdw(chif, m=2):
-    """M_f omega of the light-ring direct wave, 0.7283 m Omega_LR - 0.6842 i lambda (arXiv:2610.25176)."""
-    lr = light_ring(chif, m)
-    return 0.7283 * lr.real + 0.6842j * lr.imag
-
-
-def horizon(chif, m=2):
-    """M_f omega of the original (horizon) direct wave, m Omega_H - i kappa (copied from archive/core.py)."""
-    r_plus = 1 + np.sqrt(1 - chif**2)
-    return m * chif / (2 * r_plus) - 1j * np.sqrt(1 - chif**2) / (2 * r_plus)
+# Defaults: CCE:0001 strain, pretrained white-noise model. Override with e.g. PP_SIM=0010 PP_NOISE=GP PP_KIND=news.
+SIM = os.environ.get("PP_SIM", "0001")
+NOISE = os.environ.get("PP_NOISE", "WN")       # WN or GP
+KIND = os.environ.get("PP_KIND", "strain")     # strain or news
+if KIND == "news":
+    bayrnr.core.GDW = PP_NEWS
+TAG = "".join(f"_{v}" for v, d in ((SIM, "0001"), (NOISE, "WN"), (KIND, "strain")) if v != d)   # figure suffix
 
 
 def load_cce(number, kind="news", lev=5):
-    """bayrnr.Waveform of SXS:BBH_ExtCCE:`number` (e.g. "0010"): superrest frame, Lev5 R2, t = 0 at the (2,2) strain
-    peak, the frame and resolution BayRNR's pretrained GP noise models assume (`lev` = 4 for the next resolution down)."""
+    """bayrnr.Waveform of SXS:BBH_ExtCCE:`number` (superrest frame, Lev`lev` R2), t = 0 at the (2,2) strain peak.
+    An "SXS:..." id loads that extrapolated catalog run instead (`lev` 5 / 4 = its highest / next resolution)."""
+    if number.startswith("SXS:"):
+        import sxs
+
+        return bayrnr.load_sxs(f"{number}/Lev{sorted(sxs.load(number).lev_numbers)[lev - 6]}", kind=kind)
     stem = f"{CCE}/SXS:BBH_ExtCCE_superrest:{number}/SXS:BBH_ExtCCE_superrest:{number}_Lev{lev}_R2"
     h = pickle.load(open(f"{stem}_h.pickle", "rb"))
     d = h if kind == "strain" else pickle.load(open(f"{stem}_{kind}.pickle", "rb"))
@@ -44,47 +45,21 @@ def load_cce(number, kind="news", lev=5):
 
 
 def abs_real(h, depth=0.03):
-    """|Re h| for a log-scale plot, with the dips at the zero crossings of Re h cut off at `depth` times the envelope
-    |h| (so each dip is at most a factor 1 / depth deep instead of going to zero)."""
+    """|Re h| for a log plot, with the dips at its zero crossings floored at `depth` |h|."""
     h = np.asarray(h)
     return np.maximum(np.abs(h.real), depth * np.abs(h))
 
 
 def pp0(chif, m=2):
-    """M_f omega^(0)_PP, the zeroth-order (s = 0) term of the prompt part (PP; "GDW" in BayRNR): alpha m Omega_LR - i beta
-    lambda with the calibrated (alpha, beta) of bayrnr.core.GDW. On its own it is the damped sinusoid PP^(0)."""
+    """M_f omega^(0)_PP = alpha m Omega_LR - i beta lambda, with (alpha, beta) from bayrnr.core.GDW."""
     alpha, beta, _ = bayrnr.core.GDW
-    lr = light_ring(chif, m)
+    lr = bayrnr.kerr.omega_light_ring(m, chif)
     return alpha * lr.real + 1j * beta * lr.imag
 
 
-def rational_filter(t, y, omegas, t_taper=50.0, pad_factor=2, compensate=True):
-    """Complex `y` (uniform `t`) with every mode in `omegas` removed by the rational filter (Ma et al.
-    arXiv:2207.10870); copied from direct_waves_LR/core.py. The start is tapered over `t_taper`; `compensate` undoes the
-    filter's group delay and phase."""
-    y = np.asarray(y, dtype=complex).copy()
-    taper = t < t[0] + t_taper
-    if taper.any():
-        y[taper] *= (np.cos(np.pi * np.arange(taper.sum())[::-1] / taper.sum()) + 1) / 2
-    n = len(t)
-    y = np.concatenate([y, np.zeros(n * (pad_factor - 1), dtype=complex)])
-    freqs = 2 * np.pi * np.fft.fftfreq(len(y), d=t[1] - t[0])
-    spectrum = np.fft.fft(y)
-    phase_shift = time_shift = 0.0
-    for omega in omegas:
-        spectrum *= (freqs + omega) / (freqs + np.conj(omega))
-        phase_shift += np.angle(omega / np.conj(omega))
-        time_shift += np.abs(2 * np.imag(omega) / np.conj(omega) ** 2)
-    if compensate:
-        spectrum *= np.exp(-1j * freqs * time_shift - 1j * phase_shift)
-    return np.fft.ifft(spectrum)[:n]
-
-
 def aligned_lower(main, lower, mode=(2, 2), window=(-90.0, -40.0)):
-    """`lower`'s `mode` on `main`'s times, shifted in time and rotated by a constant phase to best match `main` (least
-    squares) over `window` (t / M_f from the strain peak; the stored superrest data start at about -95 M_f). Returns
-    (h_lower, dt, phi). Used for the Lev5 - Lev4 numerical error: a constant time and phase offset between resolutions is
-    not an error for fits with free complex amplitudes."""
+    """`lower`'s `mode` on `main`'s times, shifted in time and phase to best match `main` over `window` (t / M_f).
+    Returns (h_lower, dt, phi); a constant time and phase offset is not an error for fits with free amplitudes."""
     from scipy.optimize import minimize_scalar
 
     t, a = main.times, np.asarray(main[mode])
@@ -100,3 +75,4 @@ def aligned_lower(main, lower, mode=(2, 2), window=(-90.0, -40.0)):
     dt = minimize_scalar(lambda x: misfit(x)[0], bounds=(-1.0, 1.0), method="bounded", options=dict(xatol=1e-7)).x
     phi = misfit(dt)[1]
     return np.exp(1j * phi) * shifted(dt), float(dt), float(phi)
+

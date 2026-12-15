@@ -2,8 +2,9 @@
 
 import matplotlib.pyplot as plt
 import numpy as np
+from bayrnr.content import SPECIAL_COLOUR
 
-COLOR_TOP = 0.95            # stop short of viridis's yellow end so the top colour stays visible
+COLOR_TOP = 0.95
 
 
 class PlotConfig:
@@ -14,14 +15,10 @@ class PlotConfig:
         self.fig_height = self.fig_width / 1.618
         self.fig_height_2 = self.fig_width_2 / 1.618
         self.colormap = plt.cm.viridis
-        self.colors = [self.colormap(x) for x in np.linspace(0, COLOR_TOP, 8)]   # evenly spaced (viridis is perceptually uniform)
+        self.colors = [self.colormap(x) for x in np.linspace(0, COLOR_TOP, 8)]
         self.colormap2 = plt.cm.magma
-        self.color_bounce = "#c23b4f"   # inferno ~0.52
+        self.color_dw = SPECIAL_COLOUR   # BayRNR's colour for the DW
         self.color_lr = "#e08b00"
-
-    def colors2(self, n):
-        """`n` magma colours, trimmed of the extremes."""
-        return [self.colormap2(x) for x in np.linspace(0.07, 0.88, n)]
 
     def apply_style(self):
         plt.style.use(self.style)

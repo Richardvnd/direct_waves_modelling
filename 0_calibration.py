@@ -1,29 +1,11 @@
-"""Calibration of the PP^(1) constants (alpha, beta, gamma) on the (2,2) mode of the 114 non-precessing SXS runs of
-arXiv:2610.25176 (extrapolated and Ext-CCE), for the news (bayrnr.core.GDW) and the strain (ringdown.qnms.GDW).
+"""Calibrate the PP^(1) constants (alpha, beta, gamma) on the (2,2) news and strain of the 114 non-precessing SXS runs
+of arXiv:2610.25176, minimising the spin-weighted mean log residual of QNM + PP^(1) fits over T = 100 M_f windows.
+--per-run also fits each run alone, for 3_corner.py. Writes results/0_calibration.json and 0_calibration_fits_*.npz."""
 
-PP^(1) ("GDW" in the code): exp(-i omega_p s - gamma s^2 / 2), omega_p = alpha m Omega_LR - i beta lambda (prograde light
-ring), s = (t - t_peak) / M_f from the (2,2) strain peak. For fixed constants each run and window [t0, t0 + T) is fitted
-by linear least squares with the QNMs (2,2,0), (2,2,1), their mirrors and (3,2,0) plus the PP^(1) column; the constants
-minimise the weighted mean over runs of the mean log residual fraction over windows starting at t0 = -15, -10, -5, 0 M_f,
-with T = 100 M_f. Run i has weight w_i = p(chi_i) / p_catalog(chi_i): p is a Gaussian of mean 0.69 (the equal-mass,
-non-spinning remnant spin) and width 0.1, p_catalog a Gaussian KDE of the catalog's remnant spins, so that the arbitrary
-spin distribution of the catalog is mapped onto that of typical observed remnants. The unweighted calibration (w_i = 1) is
-also computed, for comparison.
+from core import load_cce   # first: one thread per worker
 
-python 0_calibration.py              global calibrations (weighted and unweighted) for news and strain
-python 0_calibration.py --per-run    also each run's constants on each window alone and on all windows together
-                                     (strain and news), for the corner plot (3_corner.py)
-Writes results/0_calibration.json and results/0_calibration_fits_{news,strain}.npz; the (2,2) data of each run are cached
-in results/0_calibration_data_{news,strain}.npz."""
-
-import os
-
-for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):   # one thread per worker
-    os.environ.setdefault(_v, "1")
-os.environ.setdefault("XLA_FLAGS", "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1")
-
-import importlib.util
 import json
+import os
 import sys
 from multiprocessing import Pool
 
@@ -32,10 +14,8 @@ import numpy as np
 from scipy.optimize import minimize
 from scipy.stats import gaussian_kde, norm
 
-from core import load_cce
-
 HERE = os.path.dirname(os.path.abspath(__file__))
-SIM_FILE = os.path.join(os.path.dirname(HERE), "direct_waves_LR", "simulations.py")
+SIM_FILE = os.path.join(HERE, "simulations.txt")   # the aligned-spin runs of arXiv:2610.25176
 DATA = os.path.join(HERE, "results", "0_calibration_data_{}.npz")
 OUT = os.path.join(HERE, "results", "0_calibration.json")
 FITS = os.path.join(HERE, "results", "0_calibration_fits_{}.npz")
@@ -45,15 +25,12 @@ T0S = (-15.0, -10.0, -5.0, 0.0)   # window starts, M_f from the (2,2) strain pea
 T = 100.0                         # window length, M_f
 S_RANGE = (-25.0, 120.0)          # s cached per run
 SPIN_MEAN, SPIN_WIDTH = 0.69, 0.1
-START = {"news": (0.8989, 0.6959, 0.00676), "strain": (0.8690, 0.7318, 0.00747)}   # unweighted results, as starting points
+START = {"news": (0.8989, 0.6959, 0.00676), "strain": (0.8690, 0.7318, 0.00747)}   # Nelder-Mead starts
 WORKERS = 8
 
 
 def simulations():
-    spec = importlib.util.spec_from_file_location("simulations", SIM_FILE)
-    sims = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(sims)
-    return [r["id"] for r in sims.read_sims() if r["batch"] != "antialigned" and r["type"] != "precessing"]
+    return open(SIM_FILE).read().split()
 
 
 def peak_time(t, y):
@@ -64,7 +41,7 @@ def peak_time(t, y):
 
 
 def load(job):
-    """(s, (2,2) data, chi_f) of one run: s = t / M_f from the (2,2) strain peak, cut to S_RANGE."""
+    """(s, (2,2) data, chi_f) of one run, s = t / M_f from the (2,2) strain peak, cut to S_RANGE."""
     run, kind = job
     get = lambda k: load_cce(run.split(":")[-1], k) if "ExtCCE" in run else bayrnr.load_sxs(run, kind=k, download=False)
     h = get("strain")
@@ -85,8 +62,8 @@ def load_all(kind, runs):
         return list(zip(z["s"], z["y"], z["chif"]))
     with Pool(WORKERS) as pool:
         data = pool.map(load, [(r, kind) for r in runs])
-    np.savez(path, runs=runs, s=np.array([d[0] for d in data], dtype=object), y=np.array([d[1] for d in data], dtype=object),
-             chif=[d[2] for d in data])
+    np.savez(path, runs=runs, s=np.array([d[0] for d in data], dtype=object),
+             y=np.array([d[1] for d in data], dtype=object), chif=[d[2] for d in data])
     return data
 
 
@@ -98,7 +75,8 @@ def residual_fraction(s, y, chif, s0, gdw=None):
     if gdw is not None:
         a, b, g = gdw
         ref = bayrnr.kerr.omega_light_ring(2, chif)
-        X = np.column_stack([X, np.exp(-1j * (a * ref.real + 1j * b * ref.imag) * (s - s0) - 0.5 * g * (s**2 - s0**2))])
+        pp = np.exp(-1j * (a * ref.real + 1j * b * ref.imag) * (s - s0) - 0.5 * g * (s**2 - s0**2))
+        X = np.column_stack([X, pp])
     amps = np.linalg.lstsq(X, y, rcond=None)[0]
     return np.sum(np.abs(y - X @ amps) ** 2) / np.sum(np.abs(y) ** 2)
 
@@ -110,7 +88,7 @@ def run_cost(d, gdw, t0s=T0S):
 
 
 def spin_weights(chi):
-    """p(chi) / p_catalog(chi) at each run's spin, normalised to a mean of 1."""
+    """p(chi) / p_catalog(chi) at each run's spin (p Gaussian, p_catalog a KDE of the catalog), with mean 1."""
     w = norm.pdf(chi, SPIN_MEAN, SPIN_WIDTH) / gaussian_kde(chi)(chi)
     return w / w.mean()
 
@@ -130,11 +108,14 @@ def _cost_of_run(args):
 def calibrate(data, weights, start):
     """Global constants: Nelder-Mead on the weighted mean cost, each evaluation spread over the runs."""
     with Pool(WORKERS, initializer=_init, initargs=(data,)) as pool:
-        f = lambda x, w=weights: float(np.sum(w * pool.map(_cost_of_run, [(i, None if x is None else tuple(x)) for i in range(len(data))])) / w.sum())
+        def f(x):
+            costs = pool.map(_cost_of_run, [(i, None if x is None else tuple(x)) for i in range(len(data))])
+            return float(np.sum(weights * costs) / weights.sum())
+
         res = minimize(f, start, method="Nelder-Mead", options=dict(xatol=1e-5, fatol=1e-12, maxiter=4000))
         qnm_only = f(None)
-    return dict(consts=[float(v) for v in res.x], residual=float(np.exp(res.fun)), residual_qnm_only=float(np.exp(qnm_only)),
-                evaluations=int(res.nfev))
+    return dict(consts=[float(v) for v in res.x], residual=float(np.exp(res.fun)),
+                residual_qnm_only=float(np.exp(qnm_only)), evaluations=int(res.nfev))
 
 
 def fit_one(job):
@@ -153,7 +134,7 @@ if __name__ == "__main__":
         chi = np.array([d[2] for d in data], float)
         w = spin_weights(chi)
         print(f"{kind}: {len(data)} runs, chi_f {chi.min():.3f} to {chi.max():.3f}; "
-              f"effective number of runs with the spin weights {w.sum() ** 2 / np.sum(w ** 2):.1f}", flush=True)
+              f"effective number of runs {w.sum() ** 2 / np.sum(w ** 2):.1f}", flush=True)
         res = out.setdefault(kind, {})
         for name, weights in (("unweighted", np.ones_like(w)), ("weighted", w)):
             if name not in res:
@@ -162,9 +143,9 @@ if __name__ == "__main__":
                 with open(OUT, "w") as f:
                     json.dump(out, f, indent=1)
             r = res[name]
-            print(f"  {name:10s}: (alpha, beta, gamma) = ({r['consts'][0]:.4f}, {r['consts'][1]:.4f}, {r['consts'][2]:.5f}); "
-                  f"geometric-mean residual fraction {r['residual_qnm_only']:.2e} (QNMs only) -> {r['residual']:.2e}",
-                  flush=True)
+            a, b, g = r["consts"]
+            print(f"  {name:10s}: (alpha, beta, gamma) = ({a:.4f}, {b:.4f}, {g:.5f}); geometric-mean residual "
+                  f"{r['residual_qnm_only']:.2e} (QNMs only) -> {r['residual']:.2e}", flush=True)
 
         if "--per-run" in sys.argv:
             g = tuple(res["weighted"]["consts"])
