@@ -712,7 +712,7 @@ def plot_summary(sim):
     ax_bot_right.set_xlim(-120, 80)
     ax_bot_right.set_ylim(0, 1)
     ax_bot_right.set_xlabel(r"Time from peak strain $t\,[M]$")
-    ax_bot_right.set_ylabel(r"SNR $\int_t^\infty\mathrm{d}t\,|h(t)|^2$")
+    ax_bot_right.set_ylabel(r"Squared SNR $\int_t^\infty\mathrm{d}t\,|h(t)|^2$")
     ax_bot_right.legend(loc='lower left')
     ax_bot_right.grid(True, alpha=0.3)
 
