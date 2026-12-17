@@ -1,4 +1,4 @@
-# mainvenv: BayRNR and the ringdown fork (with the DW as mode n = -2), pinned to the commits used for the paper.
+# mainvenv: BayRNR, pinned to the commit used for the paper.
 #   conda env create -f environment.yml
 #   conda activate mainvenv
 #   python -m ipykernel install --user --name mainvenv --display-name "Python (mainvenv)"
@@ -9,9 +9,7 @@ channels:
 dependencies:
   - python=3.12
   - pip
-  - ligo-segments          # gwpy dependency; no arm64 wheel on PyPI, so from conda-forge
   - pip:
-      - "ringdown @ git+https://github.com/Richardvnd/ringdown.git@21af622b719657a0042d4bdb1e362003b7adcb5a"
       - "bayrnr[plot] @ git+https://github.com/Richardvnd/BayRNR.git@c809687c23f8f485f54cb4c06a44a8eb4242376c"
       - matplotlib
       - seaborn
@@ -21,6 +19,5 @@ dependencies:
       - natsort
       - emcee
       - sxs
-      - gwpy==3.0.10
       - jupyterlab
       - ipykernel

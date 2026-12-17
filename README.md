@@ -10,8 +10,7 @@ conda env create -f environment.yml
 conda activate mainvenv
 ```
 
-This installs `BayRNR` and the [`ringdown`](https://github.com/Richardvnd/ringdown) fork directly from GitHub, pinned to
-the commits used for the paper.
+This installs `BayRNR` directly from GitHub, pinned to the commit used for the paper.
 
 ## Data
 
